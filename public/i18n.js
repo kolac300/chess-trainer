@@ -68,6 +68,7 @@ export const STR = {
     goodFork: 'Сильнее {x} с вилкой: под ударом {a} и {b}.', goodEscape: 'Сильнее {x}: {piece} уходит из-под удара.',
     goodCheck: 'Сильнее был шах {x}.',
     barTitle: 'Оценка движка с твоей стороны: плюс — лучше у тебя, минус — у соперника.',
+    navBack: 'Ход назад', navFwd: 'Ход вперёд', viewPast: 'Просмотр', viewMove: 'Сделай ход, чтобы играть отсюда.',
     gainWin: 'В этом варианте ты выигрываешь {won}.', gainTrade: 'В этом варианте ты получаешь {won} за {lost}.',
 
     revBest: 'Лучший ход: {san}.', revGood: 'Хороший ход: {san}. Движок выбрал бы {best}.', revInacc: 'Неточность: {san}. Точнее было {best}.',
@@ -145,6 +146,7 @@ export const STR = {
     goodFork: '{x} was stronger, a fork: the {a} and the {b} are both attacked.', goodEscape: '{x} was stronger: the {piece} gets out of the attack.',
     goodCheck: 'The check {x} was stronger.',
     barTitle: 'The engine\'s evaluation from your side: plus means you are better, minus your opponent.',
+    navBack: 'Move back', navFwd: 'Move forward', viewPast: 'Looking back', viewMove: 'Make a move to play on from here.',
     gainWin: 'In this line you win {won}.', gainTrade: 'In this line you get {won} for {lost}.',
 
     revBest: 'Best move: {san}.', revGood: 'Good move: {san}. The engine would play {best}.', revInacc: 'Inaccuracy: {san}. {best} was more exact.',

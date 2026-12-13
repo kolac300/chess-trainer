@@ -16,6 +16,10 @@ move before you play. A bar next to the board shows the engine's evaluation from
 blank while a puzzle is being solved, so it does not give the answer away). Arrows and circles are drawn on
 the board with the right mouse button.
 
+The two arrows under the board (and the left and right arrow keys) step back and forward: through the game
+played so far when playing on, through the moves of a solved puzzle, and through the printed line in a
+mistake task. A move made from an earlier position of yours continues the game from there.
+
 The page also says why a move is bad. From the engine's lines it works out what the opponent does in reply
 (takes a piece that was left attacked, forks, mates), what is lost by the end of the line and what the
 better move would have won. These sentences come from fixed rules over the engine's lines, so they cover
