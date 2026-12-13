@@ -29,9 +29,12 @@
 
 <main class="stage">
   <div class="board-col">
-    <div class="board-frame" id="frame">
-      <div class="board" id="board"></div>
-      <div class="coords" id="coords" aria-hidden="true"></div>
+    <div class="board-row">
+      <div class="evalbar" id="evalbar" role="img" aria-label="0.0"><i id="evalfill"></i><span id="evalnum"></span></div>
+      <div class="board-frame" id="frame">
+        <div class="board" id="board"></div>
+        <div class="coords" id="coords" aria-hidden="true"></div>
+      </div>
     </div>
     <div class="under">
       <span class="turn" id="turn"></span>
@@ -50,6 +53,7 @@
       <button class="btn primary" id="t-next" data-t="next" hidden>Следующая задача</button>
       <button class="btn" id="t-hint" data-t="hint">Подсказка</button>
       <button class="btn" id="t-solve" data-t="showSolution">Показать решение</button>
+      <button class="btn" id="t-play" data-t="playOn" hidden>Доиграть</button>
     </div>
     <dl class="ledger">
       <div><dt data-t="rating">Рейтинг</dt><dd><span id="s-rating"></span><small id="s-delta"></small></dd></div>
@@ -74,6 +78,7 @@
       <button class="btn primary" id="b-next" data-t="nextPos" hidden>Следующая позиция</button>
       <button class="btn" id="b-why" data-t="whyBad">Чем плох мой ход</button>
       <button class="btn" id="b-best" data-t="showBest">Показать лучший ход</button>
+      <button class="btn" id="b-play" data-t="playOn" hidden>Доиграть</button>
       <a id="b-link" href="#blunders" target="_blank" rel="noopener" hidden></a>
     </div>
     <div id="b-idle" hidden>
@@ -110,6 +115,18 @@
         <button class="btn quiet" id="pgn-go" style="margin-top:6px" data-t="analyze">Разобрать</button>
       </details>
       <div class="actions" style="margin-top:12px"><button class="btn quiet" id="b-sample" data-t="sampleGame">Пример партии</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-play" aria-label="Доигрывание" data-t-aria="playTitle" hidden>
+    <div>
+      <p class="eyebrow" data-t="playTitle">Доигрывание</p>
+      <h2 class="prompt" id="p-prompt"></h2>
+      <p class="detail" id="p-detail"></p>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="p-exit" data-t="back">Назад</button>
+      <button class="btn" id="p-undo" data-t="takeBack">Вернуть ход</button>
     </div>
   </section>
 </main>

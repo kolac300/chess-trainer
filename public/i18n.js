@@ -52,6 +52,9 @@ export const STR = {
     rateLimit: '{site} просит подождать. Попробуй через минуту.',
     loadFail: 'Не удалось загрузить партии с {site}. Проверь интернет и попробуй ещё раз.',
 
+    playOn: 'Доиграть', playTitle: 'Доигрывание против движка', yourMove: 'Твой ход', engineThinks: 'Движок думает…',
+    youWon: 'Мат. Ты выиграл', youLost: 'Мат. Ты проиграл', draw: 'Ничья', takeBack: 'Вернуть ход', back: 'Назад',
+
     footProgress: 'Прогресс хранится в этом браузере.', footPuzzles: 'Задачи', footEngine: 'Движок', footBoard: 'Доска', footSource: 'Исходный код',
   },
   en: {
@@ -104,6 +107,9 @@ export const STR = {
     notFound: 'Player {nick} was not found on {site}. Check the username and the site.',
     rateLimit: '{site} asks to wait. Try again in a minute.',
     loadFail: 'Could not load games from {site}. Check your connection and try again.',
+
+    playOn: 'Play on', playTitle: 'Playing on against the engine', yourMove: 'Your move', engineThinks: 'The engine is thinking…',
+    youWon: 'Checkmate. You won', youLost: 'Checkmate. You lost', draw: 'Draw', takeBack: 'Take back', back: 'Back',
 
     footProgress: 'Progress is stored in this browser.', footPuzzles: 'Puzzles', footEngine: 'Engine', footBoard: 'Board', footSource: 'Source code',
   },

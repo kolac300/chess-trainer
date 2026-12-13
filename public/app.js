@@ -28,6 +28,8 @@ const frame = $('#frame');
 let onUserMove = () => {};
 const cg = Chessground($('#board'), {
   coordinates: false,
+  disableContextMenu: true,
+  drawable: { enabled: true, visible: true }, // arrows and circles with the right mouse button
   animation: { duration: 220 },
   movable: { free: false, color: undefined, showDests: true, events: { after: (o, d) => onUserMove(o, d) } },
   premovable: { enabled: false },
@@ -39,14 +41,17 @@ const colorOf = (ch) => (ch.turn() === 'w' ? 'white' : 'black');
 const destsOf = (ch) => { const m = new Map(); for (const mv of ch.moves({ verbose: true })) { if (!m.has(mv.from)) m.set(mv.from, []); m.get(mv.from).push(mv.to); } return m; };
 const pair = (uci) => (uci ? [uci.slice(0, 2), uci.slice(2, 4)] : undefined);
 const isPromo = (ch, from, to) => ch.get(from)?.type === 'p' && /[18]$/.test(to);
-let shownOrientation = '';
-function show(ch, { orientation, last, movable, shapes = [] }) {
+let shownOrientation = '', shownFen = '';
+function show(ch, { orientation, last, movable, shapes = [], bar = true }) {
+  const fen = ch.fen();
+  if (fen !== shownFen) { shownFen = fen; cg.setShapes([]); } // the player's own arrows belong to one position
   cg.set({
-    fen: ch.fen(), orientation, turnColor: colorOf(ch), check: ch.inCheck(), lastMove: pair(last),
+    fen, orientation, turnColor: colorOf(ch), check: ch.inCheck(), lastMove: pair(last),
     movable: { color: movable ? colorOf(ch) : undefined, dests: movable ? destsOf(ch) : new Map() },
     drawable: { autoShapes: shapes },
   });
   if (orientation !== shownOrientation) { shownOrientation = orientation; drawCoords(orientation); }
+  updateBar(fen, orientation, bar);
   const i = document.createElement('i'); if (ch.turn() === 'b') i.className = 'black';
   setText($('#turn'), i, t(ch.isCheckmate() ? 'mate' : ch.turn() === 'w' ? 'whiteToMove' : 'blackToMove'));
 }
@@ -221,9 +226,9 @@ function tacticsSolve() {
   stepOn();
 }
 function renderTactics() {
-  const st = cur; if (!st) return;
+  const st = cur; if (!st || play) return;
   onUserMove = tacticsMove;
-  show(st.ch, { orientation: st.me, last: st.last, movable: st.canMove, shapes: st.shapes });
+  show(st.ch, { orientation: st.me, last: st.last, movable: st.canMove, shapes: st.shapes, bar: st.done }); // no evaluation while a puzzle is being solved: "mate in 1" on the bar would give it away
   const eb = $('#t-eyebrow');
   const parts = [(T.theme !== 'all' || st.done) ? themeName(st.p.t) : t('puzzle')];
   const r = document.createElement('span'); r.className = 'tag'; r.textContent = st.p.r; parts.push(r);
@@ -233,6 +238,7 @@ function renderTactics() {
   $('#t-detail').textContent = st.done ? '' : t(st.me === 'white' ? 'youPlayWhite' : 'youPlayBlack');
   const fb = $('#t-fb'); fb.className = 'fb ' + st.fb[0]; fb.textContent = say(st.fb[1]);
   $('#t-next').hidden = !st.done;
+  $('#t-play').hidden = !st.done || st.ch.isGameOver() || engineState === 'failed';
   $('#t-hint').hidden = st.done; $('#t-solve').hidden = st.done;
   $('#t-hint').disabled = !st.canMove; $('#t-solve').disabled = !st.step;
   renderStats(st.recorded ? st.delta : 0);
@@ -276,6 +282,24 @@ class Engine {
       this.w.postMessage('position fen ' + fen);
       this.w.postMessage(`go depth ${depth} movetime ${ms}`);
     });
+    return this.queue(run);
+  }
+  // A move to play against the player. Skill Level (0-20) makes the engine weaker; it is put back to full strength
+  // before anything else runs, because the same engine also reviews games.
+  move(fen, skill) {
+    return this.queue(() => new Promise((res) => {
+      this.onLine = (line) => {
+        if (!line.startsWith('bestmove')) return;
+        this.onLine = () => {};
+        this.w.postMessage('setoption name Skill Level value 20');
+        res(line.split(' ')[1]);
+      };
+      this.w.postMessage('setoption name Skill Level value ' + skill);
+      this.w.postMessage('position fen ' + fen);
+      this.w.postMessage('go depth 12 movetime 400');
+    }));
+  }
+  queue(run) { // requests run strictly one after another
     const p = this.chain.then(() => this.ready).then(run);
     this.chain = p.catch(() => {});
     return p;
@@ -283,7 +307,10 @@ class Engine {
 }
 const engine = new Engine();
 let engineState = 'loading';
-const renderEngine = () => { $('#engine-status').textContent = engineState === 'ready' ? engine.name || 'Stockfish' : t(engineState === 'failed' ? 'engineFailed' : 'engineLoading'); };
+const renderEngine = () => {
+  $('#engine-status').textContent = engineState === 'ready' ? engine.name || 'Stockfish' : t(engineState === 'failed' ? 'engineFailed' : 'engineLoading');
+  $('#evalbar').hidden = engineState === 'failed';
+};
 engine.ready.then(() => { engineState = 'ready'; renderEngine(); }, () => { engineState = 'failed'; renderEngine(); });
 const wc = (e) => (e.mate != null ? Math.sign(e.cp) : 2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, e.cp)))) - 1);
 const fmtEval = (e) => { // e is from the player's point of view
@@ -302,6 +329,73 @@ function severity(b, a, slack = 0) {
   if (chances >= 0.2 - slack || pawns >= 2 - slack * 10) return 1;
   return 0;
 }
+
+/* ---------- evaluation bar ---------- */
+const BAR = { depth: 14, ms: 300 };
+let barFen = '', barSeq = 0;
+function updateBar(fen, orientation, on) {
+  const bar = $('#evalbar');
+  bar.classList.toggle('flipped', orientation === 'black'); bar.classList.toggle('off', !on);
+  const key = on ? fen : '';
+  if (key === barFen) return;
+  barFen = key; const seq = ++barSeq;
+  if (!on) { $('#evalfill').style.height = '50%'; $('#evalnum').textContent = ''; bar.setAttribute('aria-label', ''); return; }
+  engine.eval(fen, BAR).then((e) => { if (seq === barSeq) drawBar(e); }, () => {});
+}
+function drawBar(e) { // e is from White's point of view
+  $('#evalfill').style.height = ((wc(e) + 1) * 50).toFixed(1) + '%';
+  const v = Math.abs(e.cp) / 100;
+  const text = e.mate != null ? (e.mate === 0 ? '#' : 'M' + Math.abs(e.mate)) : v >= 10 ? String(Math.round(v)) : v.toFixed(1);
+  const num = $('#evalnum'); num.textContent = text; num.className = e.cp >= 0 ? 'white' : 'black'; // the number sits at the end of the side that is better
+  $('#evalbar').setAttribute('aria-label', (e.cp > 0 ? '+' : e.cp < 0 ? '−' : '') + text);
+}
+
+/* ---------- playing a position on against the engine ---------- */
+let play = null; // { ch, me, last, thinking }
+function startPlay(from, me) {
+  play = { ch: new Chess(from.fen()), me, last: undefined, thinking: false };
+  $('#p-tactics').hidden = true; $('#p-blunders').hidden = true; $('#p-play').hidden = false;
+  frame.classList.remove('ok', 'bad');
+  renderPlay();
+  if (!play.ch.isGameOver() && colorOf(play.ch) !== me) engineMove();
+}
+function renderPlay() {
+  const p = play; if (!p) return;
+  onUserMove = playMove;
+  const over = p.ch.isGameOver(), mine = colorOf(p.ch) === p.me;
+  show(p.ch, { orientation: p.me, last: p.last, movable: mine && !over && !p.thinking });
+  $('#p-prompt').textContent = t(!over ? (mine && !p.thinking ? 'yourMove' : 'engineThinks') : !p.ch.isCheckmate() ? 'draw' : mine ? 'youLost' : 'youWon');
+  $('#p-detail').textContent = over ? '' : t(p.me === 'white' ? 'youPlayWhite' : 'youPlayBlack');
+  $('#p-undo').disabled = p.thinking || !p.ch.history().length;
+}
+function playMove(from, to) {
+  const p = play; if (!p || p.thinking) return;
+  const mv = tryMove(p.ch, from, to, isPromo(p.ch, from, to) ? 'q' : undefined);
+  if (!mv) return renderPlay();
+  p.last = mv.from + mv.to;
+  renderPlay();
+  if (!p.ch.isGameOver()) engineMove();
+}
+async function engineMove() {
+  const p = play;
+  p.thinking = true; renderPlay();
+  const skill = Math.max(0, Math.min(20, Math.round((T.rating - 800) / 100))); // weaker engine for a lower trainer rating
+  let best; try { best = await engine.move(p.ch.fen(), skill); } catch { best = null; }
+  if (play !== p) return;
+  p.thinking = false;
+  if (best && tryMove(p.ch, best.slice(0, 2), best.slice(2, 4), best[4])) p.last = best;
+  renderPlay();
+}
+$('#p-undo').onclick = () => { // back to the player's previous turn: the engine's reply and the player's move before it
+  const p = play; if (!p || p.thinking) return;
+  if (colorOf(p.ch) === p.me && p.ch.history().length >= 2) p.ch.undo();
+  p.ch.undo(); p.last = undefined;
+  renderPlay();
+  if (!p.ch.isGameOver() && colorOf(p.ch) !== p.me) engineMove();
+};
+$('#p-exit').onclick = () => route();
+$('#t-play').onclick = () => { if (cur?.done) startPlay(cur.ch, cur.me); };
+$('#b-play').onclick = () => { if (curB?.done) startPlay(curB.ch, curB.it.me); };
 
 /* ---------- my blunders ---------- */
 const B = Object.assign({ site: 'chesscom', nick: '', items: [], games: [] }, store.get('ct1.blunders', {}));
@@ -413,6 +507,7 @@ async function blunderMove(from, to) {
   bad(() => t('alsoWeak', { san: mv.san, ev: fmtEval(e) }));
 }
 function renderBlunders() {
+  if (play) return;
   onUserMove = blunderMove;
   const st = curB, has = B.items.length > 0, running = job && !job.done;
   $('#b-train').hidden = !st; $('#b-actions').hidden = !st;
@@ -451,6 +546,7 @@ function renderBlunders() {
   else setText($('#b-detail'), t('youPlayed'), mvTag(it.san), '. ', how);
   const fb = $('#b-fb'); fb.className = 'fb ' + st.fb[0]; fb.textContent = say(st.fb[1]);
   $('#b-next').hidden = !st.done;
+  $('#b-play').hidden = !st.done || st.ch.isGameOver() || engineState === 'failed';
   $('#b-best').hidden = st.done;
   $('#b-why').textContent = t(st.why ? 'backToPos' : 'whyBad');
   $('#b-best').disabled = st.busy;
@@ -550,7 +646,8 @@ $('#b-sample').onclick = () => startImport(SAMPLE_PGN, true);
 /* ---------- routing ---------- */
 function route() {
   mode = location.hash === '#blunders' ? 'blunders' : 'tactics';
-  $('#p-tactics').hidden = mode !== 'tactics'; $('#p-blunders').hidden = mode !== 'blunders';
+  play = null; // leaving the play-on mode, whether by its Back button or by a tab
+  $('#p-tactics').hidden = mode !== 'tactics'; $('#p-blunders').hidden = mode !== 'blunders'; $('#p-play').hidden = true;
   for (const m of ['tactics', 'blunders']) { const t = $('#tab-' + m); if (m === mode) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
   frame.classList.remove('ok', 'bad');
   if (mode === 'tactics') { if (cur) renderTactics(); else if (INDEX) nextPuzzle(); }
@@ -558,7 +655,7 @@ function route() {
 }
 addEventListener('hashchange', route);
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || /^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(e.target.tagName)) return;
+  if (e.key !== 'Enter' || play || /^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(e.target.tagName)) return;
   const b = mode === 'tactics' ? $('#t-next') : $('#b-next'); if (!b.hidden) b.click();
 });
 
@@ -581,11 +678,11 @@ for (const b of document.querySelectorAll('.lang button')) {
     if (b.dataset.lang === lang) return;
     lang = b.dataset.lang; store.set('ct1.lang', lang);
     applyLang(); $('#b-err').hidden = true;
-    if (mode === 'blunders') renderBlunders(); else if (cur) renderTactics(); else show(new Chess(), { orientation: 'white', movable: false });
+    if (play) renderPlay(); else if (mode === 'blunders') renderBlunders(); else if (cur) renderTactics(); else show(new Chess(), { orientation: 'white', movable: false });
   };
 }
 
-window.ct = { cg, state: () => ({ cur, curB, job, T, B, engine, lang }) }; // for poking around in the console
+window.ct = { cg, state: () => ({ cur, curB, play, job, T, B, engine, lang }) }; // for poking around in the console
 applyLang(); renderStats(0); updateCount();
 show(new Chess(), { orientation: 'white', movable: false });
 try { const r = await fetch('data/puzzles/index.json'); if (!r.ok) throw new Error('HTTP ' + r.status); INDEX = await r.json(); }

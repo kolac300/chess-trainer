@@ -8,6 +8,11 @@ in the page header.
 | Tactics | About 25,000 puzzles from the Lichess database, from 400 to 2800 and above, picked close to your trainer rating. 24 themes: mates, forks, pins, deflection, zugzwang and so on. You can jump to any rating instead of climbing there. |
 | My mistakes | Pick Chess.com or Lichess and type your username. The page downloads your latest games, runs them through Stockfish, finds your blunders and mistakes and turns each one into a task: find a better move. |
 
+Once a puzzle is solved or a mistake is fixed, "Play on" lets you continue the position against the engine;
+its strength follows your trainer rating. A bar next to the board shows the engine's evaluation (it stays
+blank while a puzzle is being solved, so it does not give the answer away). Arrows and circles are drawn on
+the board with the right mouse button.
+
 Puzzles and positions you get wrong come back for review after 10 minutes, then 1, 3, 7 and 16 days.
 Progress is kept in the browser (`localStorage`); there is no server side and no account.
 
