@@ -96,3 +96,5 @@ details.paste textarea{width:100%;min-height:90px;margin-top:8px;font:400 12px/1
 
 .foot{max-width:1080px;margin:0 auto;padding:4px 20px 32px;font-size:13px;color:var(--muted);max-width:1080px}
 .foot p{margin:0 0 4px;max-width:70ch}
+.foot a{color:inherit;text-underline-offset:2px}
+.foot a:hover{color:var(--ink)}
