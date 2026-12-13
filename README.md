@@ -9,9 +9,16 @@ in the page header.
 | My mistakes | Pick Chess.com or Lichess and type your username. The page downloads your latest games, runs them through Stockfish, finds your blunders and mistakes and turns each one into a task: find a better move. |
 
 Once a puzzle is solved or a mistake is fixed, "Play on" lets you continue the position against the engine;
-its strength follows your trainer rating. A bar next to the board shows the engine's evaluation (it stays
+its strength follows your trainer rating. Each move you make there is graded against the engine's best move
+(best, good, inaccuracy, mistake, blunder), the better move is shown as an arrow, and "Hint" shows the best
+move before you play. A bar next to the board shows the engine's evaluation (it stays
 blank while a puzzle is being solved, so it does not give the answer away). Arrows and circles are drawn on
 the board with the right mouse button.
+
+The page also says why a move is bad. From the engine's lines it works out what the opponent does in reply
+(takes a piece that was left attacked, forks, mates), what is lost by the end of the line and what the
+better move would have won. These sentences come from fixed rules over the engine's lines, so they cover
+material and mating threats, not positional ideas.
 
 Puzzles and positions you get wrong come back for review after 10 minutes, then 1, 3, 7 and 16 days.
 Progress is kept in the browser (`localStorage`); there is no server side and no account.

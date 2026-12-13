@@ -73,6 +73,7 @@
       <h2 class="prompt" id="b-prompt" data-t="findBetter">Найди ход лучше</h2>
       <p class="detail" id="b-detail"></p>
       <p class="fb" id="b-fb" aria-live="polite"></p>
+      <div class="explain" id="b-explain" hidden></div>
     </div>
     <div class="actions" id="b-actions" hidden>
       <button class="btn primary" id="b-next" data-t="nextPos" hidden>Следующая позиция</button>
@@ -123,9 +124,11 @@
       <p class="eyebrow" data-t="playTitle">Доигрывание</p>
       <h2 class="prompt" id="p-prompt"></h2>
       <p class="detail" id="p-detail"></p>
+      <p class="fb" id="p-fb" aria-live="polite"></p>
     </div>
     <div class="actions">
       <button class="btn primary" id="p-exit" data-t="back">Назад</button>
+      <button class="btn" id="p-hint" data-t="hint">Подсказка</button>
       <button class="btn" id="p-undo" data-t="takeBack">Вернуть ход</button>
     </div>
   </section>

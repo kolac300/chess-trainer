@@ -34,7 +34,7 @@ export const STR = {
     against: 'Против {opp}', game: 'Партия', moveNo: 'ход {n}', mistake: 'ошибка', blunder: 'зевок', sample: 'пример',
     rememberMove: 'Запомни ход', fixed: 'Исправлено', findBetter: 'Найди ход лучше',
     howMated: 'После него тебе ставят мат в {n}.', howMissedMate: 'А был мат в {n}.', howDrop: 'Оценка упала с {b} до {a}.',
-    after: 'После ', oppReplies: ' соперник отвечает ', posLost: ' позиция проиграна.', youPlayed: 'В партии ты сыграл ',
+    youPlayed: 'В партии ты сыграл ',
     backToPos: 'Вернуться к позиции', whyBad: 'Чем плох мой ход', showBest: 'Показать лучший ход', gameOn: 'Партия на {site}',
     betterWas: 'Лучше было {san}. Позиция вернётся на повторение.',
     nextPos: 'Следующая позиция', queueEmpty: 'Очередь пуста', allReviewed: 'Всё повторено', reviewNow: 'Повторить сейчас',
@@ -52,6 +52,26 @@ export const STR = {
     rateLimit: '{site} просит подождать. Попробуй через минуту.',
     loadFail: 'Не удалось загрузить партии с {site}. Проверь интернет и попробуй ещё раз.',
 
+    wrongShort: 'Не то.',
+    whyMate1: 'Соперник ставит мат: {y}.', whyMateN: 'Соперник ставит мат в {n}, начиная с {y}.',
+    whyRecapture: 'Соперник отбивает: {y}.', whyHung: 'Ты подставил {piece}: соперник забирает ходом {y}.',
+    whyNotSaved: 'Ты не увёл из-под удара {piece} на {sq}: соперник забирает ходом {y}.',
+    whyTakes: 'После этого хода соперник забирает {piece} на {sq}: {y}.',
+    whyFork: 'Соперник делает вилку ходом {y}: под ударом {a} и {b}.',
+    whyCheck: 'Соперник отвечает шахом {y}.', whyPromo: 'Соперник проводит пешку: {y}.', whyReply: 'Соперник отвечает {y}.',
+    whyNoReply: 'После {san} позиция проиграна.',
+    swingLose: 'В итоге ты теряешь {lost}.', swingTrade: 'В итоге ты отдаёшь {lost} за {won}.',
+    swingPos: 'Материал остаётся равным, но позиция становится хуже: оценка меняется с {b} на {a}.',
+    lineLabel: 'Вариант: {line}',
+    goodMate1: 'Был мат в один ход: {x}.', goodMateN: 'Был мат в {n}, начиная с {x}.',
+    goodFree: 'Можно было просто забрать {piece}: {x}. Защиты у фигуры нет.', goodTake: 'Сильнее было забрать {piece}: {x}.',
+    goodFork: 'Сильнее {x} с вилкой: под ударом {a} и {b}.', goodEscape: 'Сильнее {x}: {piece} уходит из-под удара.',
+    goodCheck: 'Сильнее был шах {x}.', goodMove: 'Сильнее было {x}.',
+    gainWin: 'В этом варианте ты выигрываешь {won}.', gainTrade: 'В этом варианте ты получаешь {won} за {lost}.',
+
+    revBest: 'Лучший ход: {san}.', revGood: 'Хороший ход: {san}. Движок выбрал бы {best}.', revInacc: 'Неточность: {san}. Точнее было {best}.',
+    revMistake: 'Ошибка: {san}. Лучше было {best}.', revBlunder: 'Зевок: {san}. Лучше было {best}.',
+    playMissed: 'Движок мог наказать ходом {y}, но сыграл иначе.', hintBest: 'Лучший ход сейчас: {x}.',
     playOn: 'Доиграть', playTitle: 'Доигрывание против движка', yourMove: 'Твой ход', engineThinks: 'Движок думает…',
     youWon: 'Мат. Ты выиграл', youLost: 'Мат. Ты проиграл', draw: 'Ничья', takeBack: 'Вернуть ход', back: 'Назад',
 
@@ -90,7 +110,7 @@ export const STR = {
     against: 'vs {opp}', game: 'Game', moveNo: 'move {n}', mistake: 'mistake', blunder: 'blunder', sample: 'sample',
     rememberMove: 'Remember the move', fixed: 'Fixed', findBetter: 'Find a better move',
     howMated: 'After it you get mated in {n}.', howMissedMate: 'There was a mate in {n}.', howDrop: 'The evaluation dropped from {b} to {a}.',
-    after: 'After ', oppReplies: ' the opponent plays ', posLost: ' the position is lost.', youPlayed: 'In the game you played ',
+    youPlayed: 'In the game you played ',
     backToPos: 'Back to the position', whyBad: 'Why my move is bad', showBest: 'Show the best move', gameOn: 'Game on {site}',
     betterWas: '{san} was better. The position will come back for review.',
     nextPos: 'Next position', queueEmpty: 'Queue is empty', allReviewed: 'All reviewed', reviewNow: 'Review now',
@@ -108,10 +128,51 @@ export const STR = {
     rateLimit: '{site} asks to wait. Try again in a minute.',
     loadFail: 'Could not load games from {site}. Check your connection and try again.',
 
+    wrongShort: 'Not that one.',
+    whyMate1: 'The opponent mates: {y}.', whyMateN: 'The opponent mates in {n}, starting with {y}.',
+    whyRecapture: 'The opponent takes back: {y}.', whyHung: 'Your {piece} can simply be taken there: {y}.',
+    whyNotSaved: 'Your {piece} on {sq} was attacked and stayed there: the opponent takes it with {y}.',
+    whyTakes: 'After this move the opponent takes your {piece} on {sq}: {y}.',
+    whyFork: 'The opponent forks with {y}: your {a} and {b} are both attacked.',
+    whyCheck: 'The opponent replies with the check {y}.', whyPromo: 'The opponent promotes a pawn: {y}.', whyReply: 'The opponent replies {y}.',
+    whyNoReply: 'After {san} the position is lost.',
+    swingLose: 'In the end you lose {lost}.', swingTrade: 'In the end you give up {lost} for {won}.',
+    swingPos: 'Material stays level, but the position gets worse: the evaluation goes from {b} to {a}.',
+    lineLabel: 'Line: {line}',
+    goodMate1: 'There was mate in one: {x}.', goodMateN: 'There was mate in {n}, starting with {x}.',
+    goodFree: 'You could simply take the {piece}: {x}. It is undefended.', goodTake: 'Taking the {piece} was stronger: {x}.',
+    goodFork: '{x} was stronger, a fork: the {a} and the {b} are both attacked.', goodEscape: '{x} was stronger: the {piece} gets out of the attack.',
+    goodCheck: 'The check {x} was stronger.', goodMove: '{x} was stronger.',
+    gainWin: 'In this line you win {won}.', gainTrade: 'In this line you get {won} for {lost}.',
+
+    revBest: 'Best move: {san}.', revGood: 'Good move: {san}. The engine would play {best}.', revInacc: 'Inaccuracy: {san}. {best} was more exact.',
+    revMistake: 'Mistake: {san}. {best} was better.', revBlunder: 'Blunder: {san}. {best} was better.',
+    playMissed: 'The engine could have punished it with {y}, but played something else.', hintBest: 'The best move now: {x}.',
     playOn: 'Play on', playTitle: 'Playing on against the engine', yourMove: 'Your move', engineThinks: 'The engine is thinking…',
     youWon: 'Checkmate. You won', youLost: 'Checkmate. You lost', draw: 'Draw', takeBack: 'Take back', back: 'Back',
 
     footProgress: 'Progress is stored in this browser.', footPuzzles: 'Puzzles', footEngine: 'Engine', footBoard: 'Board', footSource: 'Source code',
+  },
+};
+
+// Piece names for the explanations. nom: "the knight is attacked"; acc: "takes the knight" (in English the same word);
+// one, two, many: how a list of lost or won pieces is worded.
+export const PIECES = {
+  ru: {
+    nom: { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь', k: 'король' },
+    acc: { p: 'пешку', n: 'коня', b: 'слона', r: 'ладью', q: 'ферзя', k: 'короля' },
+    one: { p: 'пешку', n: 'коня', b: 'слона', r: 'ладью', q: 'ферзя' },
+    two: { p: '2 пешки', n: 'двух коней', b: 'двух слонов', r: 'две ладьи', q: 'двух ферзей' },
+    many: (n, k) => (k === 'p' ? n + (n < 5 ? ' пешки' : ' пешек') : n + ' × ' + PIECES.ru.nom[k]),
+    and: ' и ',
+  },
+  en: {
+    nom: { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' },
+    acc: { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' },
+    one: { p: 'a pawn', n: 'a knight', b: 'a bishop', r: 'a rook', q: 'a queen' },
+    two: { p: '2 pawns', n: '2 knights', b: '2 bishops', r: '2 rooks', q: '2 queens' },
+    many: (n, k) => n + ' ' + PIECES.en.nom[k] + 's',
+    and: ' and ',
   },
 };
 
