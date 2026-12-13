@@ -9,9 +9,10 @@ in the page header.
 | My mistakes | Pick Chess.com or Lichess and type your username. The page downloads your latest games, runs them through Stockfish, finds your blunders and mistakes and turns each one into a task: find a better move. |
 
 Once a puzzle is solved or a mistake is fixed, "Play on" lets you continue the position against the engine;
-its strength follows your trainer rating. Each move you make there is graded against the engine's best move
+its strength follows your trainer rating. In "My mistakes" the board stays free after the answer is shown:
+making a move there starts playing on by itself. Each move you make there is graded against the engine's best move
 (best, good, inaccuracy, mistake, blunder), the better move is shown as an arrow, and "Hint" shows the best
-move before you play. A bar next to the board shows the engine's evaluation (it stays
+move before you play. A bar next to the board shows the engine's evaluation from your side, plus meaning you are better (it stays
 blank while a puzzle is being solved, so it does not give the answer away). Arrows and circles are drawn on
 the board with the right mouse button.
 

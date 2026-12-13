@@ -344,20 +344,29 @@ function severity(b, a, slack = 0) {
 
 /* ---------- evaluation bar ---------- */
 const BAR = { depth: 14, ms: 300 };
-let barFen = '', barSeq = 0;
+// Deep evaluations by position. The bar, the grading of moves and the hint all read from here, and a task puts in
+// what the game review already found, so the same position never gets two different best moves or numbers.
+const deepCache = new Map();
+function deepEval(fen) {
+  if (!deepCache.has(fen)) { if (deepCache.size > 400) deepCache.clear(); const p = engine.eval(fen, DEEP); deepCache.set(fen, p); p.catch(() => deepCache.delete(fen)); }
+  return deepCache.get(fen);
+}
+let barFen = '', barSeq = 0, barSide = 1;
 function updateBar(fen, orientation, on, deep = false) { // deep: reuse the slower, more exact evaluation the play-on mode needs anyway
   const bar = $('#evalbar');
   bar.classList.toggle('flipped', orientation === 'black'); bar.classList.toggle('off', !on);
+  bar.title = t('barTitle'); barSide = orientation === 'black' ? -1 : 1;
   const key = on ? fen : '';
   if (key === barFen) return;
   barFen = key; const seq = ++barSeq;
   if (!on) { $('#evalfill').style.height = '50%'; $('#evalnum').textContent = ''; bar.setAttribute('aria-label', ''); return; }
-  (deep ? deepEval(fen) : engine.eval(fen, BAR)).then((e) => { if (seq === barSeq) drawBar(e); }, () => {});
+  (deep || deepCache.has(fen) ? deepEval(fen) : engine.eval(fen, BAR)).then((e) => { if (seq === barSeq) drawBar(e); }, () => {});
 }
 function drawBar(e) { // e is from White's point of view
   $('#evalfill').style.height = ((wc(e) + 1) * 50).toFixed(1) + '%';
-  // the number is the engine's evaluation in pawns: plus means White is better, minus Black; M3 is mate in 3
-  const v = Math.abs(e.cp) / 100, sign = e.cp > 0 ? '+' : e.cp < 0 ? '−' : '';
+  // The number is the engine's evaluation in pawns from the side of the player (the bottom of the board), the same way
+  // the texts give it: plus means the player is better, minus the opponent; M3 is mate in 3.
+  const v = Math.abs(e.cp) / 100, mine = e.cp * barSide, sign = mine > 0 ? '+' : mine < 0 ? '−' : '';
   const text = e.mate === 0 ? '#' : sign + (e.mate != null ? 'M' + Math.abs(e.mate) : v >= 10 ? String(Math.round(v)) : v.toFixed(1));
   const num = $('#evalnum'); num.textContent = text; num.className = e.cp >= 0 ? 'white' : 'black'; // it sits at the end of the side that is better
   $('#evalbar').setAttribute('aria-label', text);
@@ -366,14 +375,7 @@ function drawBar(e) { // e is from White's point of view
 /* ---------- playing a position on against the engine ---------- */
 // Every move the player makes here is graded against the engine's best move, as in a game review, and a hint can be asked for.
 let play = null; // { ch, me, last, thinking, review, hint }
-// One deep evaluation per position, shared by the evaluation bar, the grading and the hint.
-const deepCache = new Map();
-function deepEval(fen) {
-  if (!deepCache.has(fen)) { const p = engine.eval(fen, DEEP); deepCache.set(fen, p); p.catch(() => deepCache.delete(fen)); }
-  return deepCache.get(fen);
-}
 function startPlay(from, me) {
-  deepCache.clear();
   play = { ch: new Chess(from.fen()), me, last: undefined, thinking: false, review: null, hint: null };
   $('#p-tactics').hidden = true; $('#p-blunders').hidden = true; $('#p-play').hidden = false;
   frame.classList.remove('ok', 'bad');
@@ -411,7 +413,9 @@ async function reviewMove(fen, mv) {
   let eb, ea; try { [eb, ea] = await Promise.all([deepEval(fen), deepEval(mv.after)]); } catch { return null; }
   const b = pov(eb, s), a = pov(ea, s), sev = severity(b, a);
   let grade = 0;
-  if (eb.best && eb.best !== uci && a.cp < b.cp) grade = sev ? sev + 2 : b.cp >= -700 && wc(a) < 0.6 && wc(b) - wc(a) >= 0.1 ? 2 : 1;
+  const drop = wc(b) - wc(a), pawns = (b.cp - a.cp) / 100;
+  // two searches of the same position differ by a quarter of a pawn easily, so a smaller loss than that still counts as the best move
+  if (eb.best && eb.best !== uci && (drop >= 0.05 || pawns >= 0.5)) grade = sev ? sev + 2 : b.cp >= -700 && wc(a) < 0.6 && drop >= 0.1 ? 2 : 1;
   return { grade, fen, uci, san: mv.san, after: mv.after, best: eb.best, bestSan: eb.best ? sanOf(fen, eb.best) : '',
     pv: linePv(ea), mateN: a.mate != null && a.cp < 0 ? Math.max(1, Math.abs(a.mate)) : 0, reply: null };
 }
@@ -539,7 +543,7 @@ function explainGood(it) {
   else if (x.captured) out.push(rich(before.attackers(x.to, opp).length ? 'goodTake' : 'goodFree', { piece: P.acc[x.captured], x: X }));
   else if (hit.length >= 2) out.push(rich('goodFork', { x: X, a: P.nom[hit[0]], b: P.nom[hit[1]] }));
   else if (inDanger) out.push(rich('goodEscape', { x: X, piece: P.nom[x.piece] }));
-  else out.push(rich(x.san.includes('+') ? 'goodCheck' : 'goodMove', { x: X }));
+  else if (x.san.includes('+')) out.push(rich('goodCheck', { x: X }));
   const n = cutLine(steps, 6);
   if (!mateN && it.pvB?.length) {
     const s = swing(it.fen, steps[n - 1].after, me);
@@ -646,8 +650,10 @@ function nextBlunder(force) {
 }
 function recordBlunder(st, ok) { if (st.recorded) return; st.recorded = true; st.failed = !ok; reschedule(st.it, ok); saveB(); updateCount(); }
 async function blunderMove(from, to) {
-  const st = curB; if (!st || !st.canMove || st.busy) return;
+  const st = curB; if (!st || st.busy) return;
   const it = st.it;
+  if (st.done) { if (canPlayOn(st)) { startPlay(st.ch, it.me); playMove(from, to); } return; } // a move on a finished task goes straight into playing on
+  if (!st.canMove) return;
   const mv = tryMove(st.ch, from, to, isPromo(st.ch, from, to) ? 'q' : undefined);
   if (!mv) return renderBlunders();
   const uci = mv.from + mv.to + (mv.promotion || '');
@@ -656,13 +662,21 @@ async function blunderMove(from, to) {
   if (uci === it.best) return good(later('bestMoveYes'));
   if (uci === it.played) return bad(later('gameMove'));
   st.busy = true; st.canMove = false; st.last = uci; st.fb = ['', later('checking')]; renderBlunders();
-  let raw = null, e; try { raw = await engine.eval(st.ch.fen(), DEEP); e = pov(raw, it.me === 'white' ? 1 : -1); } catch { e = null; }
+  let raw = null, e; try { raw = await deepEval(st.ch.fen()); e = pov(raw, it.me === 'white' ? 1 : -1); } catch { e = null; }
   if (curB !== st) return;
   st.busy = false; st.canMove = true; st.last = undefined;
   if (!e) return bad(later('engineUnavailable'));
   if (wc(it.evB) - wc(e) <= 0.12 || it.evB.cp - e.cp <= 80) return good(() => t('goodMove', { ev: fmtEval(e), best: it.bestSan }));
   const pv = linePv(raw), mateN = e.mate != null && e.cp < 0 ? Math.max(1, Math.abs(e.mate)) : 0;
   bad(() => [t('alsoWeak', { san: mv.san, ev: fmtEval(e) }), ' ', ...(replyParts(it.fen, uci, pv, mateN) || [])]);
+}
+// A finished task whose board shows the player's own turn: the pieces stay free, and a move starts playing on.
+const canPlayOn = (st) => st.done && !st.why && engineState !== 'failed' && !st.ch.isGameOver() && colorOf(st.ch) === st.it.me;
+// Puts what the game review found for a task into the evaluation cache: the position before the move and the one after it.
+function seedItem(it) {
+  const s = it.me === 'white' ? 1 : -1, after = runLine(it.fen, [it.played])[0]?.after;
+  deepCache.set(it.fen, Promise.resolve({ ...pov(it.evB, s), best: it.best, pv: it.pvB?.length ? it.pvB : [it.best] }));
+  if (after) deepCache.set(after, Promise.resolve({ ...pov(it.evA, s), best: it.refute || null, pv: it.pvA?.length ? it.pvA : it.refute ? [it.refute] : [] }));
 }
 function renderBlunders() {
   if (play) return;
@@ -688,10 +702,11 @@ function renderBlunders() {
     return;
   }
   const it = st.it;
+  seedItem(it);
   if (st.why) {
     const after = new Chess(it.fen); tryMove(after, it.played.slice(0, 2), it.played.slice(2, 4), it.played[4]);
     show(after, { orientation: it.me, last: it.played, movable: false, shapes: it.refute ? [{ orig: it.refute.slice(0, 2), dest: it.refute.slice(2, 4), brush: 'red' }] : [] });
-  } else show(st.ch, { orientation: it.me, last: st.last || (st.done ? undefined : it.prev), movable: st.canMove, shapes: st.shapes });
+  } else show(st.ch, { orientation: it.me, last: st.last || (st.done ? undefined : it.prev), movable: st.canMove || canPlayOn(st), shapes: st.shapes });
   const tag = (text) => { const t = document.createElement('span'); t.className = 'tag'; t.textContent = text; return t; };
   const eb = [it.opp ? t('against', { opp: it.opp }) : t('game'), tag(t('moveNo', { n: it.moveNo })), tag(t(it.kind === 'mistake' ? 'mistake' : 'blunder'))];
   if (it.sample) { const g = tag(t('sample')); g.className = 'tag review'; eb.push(g); }

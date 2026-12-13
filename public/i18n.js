@@ -66,7 +66,8 @@ export const STR = {
     goodMate1: 'Был мат в один ход: {x}.', goodMateN: 'Был мат в {n}, начиная с {x}.',
     goodFree: 'Можно было просто забрать {piece}: {x}. Защиты у фигуры нет.', goodTake: 'Сильнее было забрать {piece}: {x}.',
     goodFork: 'Сильнее {x} с вилкой: под ударом {a} и {b}.', goodEscape: 'Сильнее {x}: {piece} уходит из-под удара.',
-    goodCheck: 'Сильнее был шах {x}.', goodMove: 'Сильнее было {x}.',
+    goodCheck: 'Сильнее был шах {x}.',
+    barTitle: 'Оценка движка с твоей стороны: плюс — лучше у тебя, минус — у соперника.',
     gainWin: 'В этом варианте ты выигрываешь {won}.', gainTrade: 'В этом варианте ты получаешь {won} за {lost}.',
 
     revBest: 'Лучший ход: {san}.', revGood: 'Хороший ход: {san}. Движок выбрал бы {best}.', revInacc: 'Неточность: {san}. Точнее было {best}.',
@@ -142,7 +143,8 @@ export const STR = {
     goodMate1: 'There was mate in one: {x}.', goodMateN: 'There was mate in {n}, starting with {x}.',
     goodFree: 'You could simply take the {piece}: {x}. It is undefended.', goodTake: 'Taking the {piece} was stronger: {x}.',
     goodFork: '{x} was stronger, a fork: the {a} and the {b} are both attacked.', goodEscape: '{x} was stronger: the {piece} gets out of the attack.',
-    goodCheck: 'The check {x} was stronger.', goodMove: '{x} was stronger.',
+    goodCheck: 'The check {x} was stronger.',
+    barTitle: 'The engine\'s evaluation from your side: plus means you are better, minus your opponent.',
     gainWin: 'In this line you win {won}.', gainTrade: 'In this line you get {won} for {lost}.',
 
     revBest: 'Best move: {san}.', revGood: 'Good move: {san}. The engine would play {best}.', revInacc: 'Inaccuracy: {san}. {best} was more exact.',
