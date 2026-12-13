@@ -73,10 +73,6 @@ cg-board square.check{background:radial-gradient(ellipse at center,rgba(220,40,2
 @media (max-width:480px){.ledger div{padding-left:12px}.ledger dt{letter-spacing:.06em}.prompt{font-size:34px}}
 .ledger dd small.up{color:var(--good)} .ledger dd small.down{color:var(--bad)}
 dl{margin:0}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 11px;font-size:14px;cursor:pointer}
-.chip:hover{border-color:var(--ink)}
-.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .label{font:600 15px/1.2 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0}
 
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:10px}

@@ -62,15 +62,37 @@ const THEMES = {
   all: ['Все темы', ''],
   mateIn1: ['Мат в 1 ход', 'Проверяй каждый шах: один из них может оказаться матом.'],
   mateIn2: ['Мат в 2 хода', 'Первый ход почти всегда шах или жертва, после которой у короля не остаётся полей.'],
+  mateIn3: ['Мат в 3 хода', 'Каждый ход форсированный: шах, жертва или угроза, от которой нет защиты.'],
   backRankMate: ['Мат по последней горизонтали', 'Король заперт своими пешками, и ладья или ферзь ставят мат на последней горизонтали.'],
+  smotheredMate: ['Спёртый мат', 'Король зажат своими же фигурами, и мат ставит конь.'],
   hangingPiece: ['Незащищённая фигура', 'Фигуру никто не защищает, и её можно просто забрать.'],
   fork: ['Вилка', 'Одна фигура нападает сразу на две цели, и обе спасти нельзя.'],
   pin: ['Связка', 'Связанная фигура не может уйти, потому что за ней стоит более ценная.'],
   skewer: ['Линейный удар', 'Ценная фигура вынуждена уйти с линии, и ты забираешь ту, что стояла за ней.'],
+  discoveredAttack: ['Вскрытое нападение', 'Фигура уходит с линии и открывает удар той, что стояла за ней.'],
+  doubleCheck: ['Двойной шах', 'Шах сразу от двух фигур: закрыться или взять нельзя, королю приходится уходить.'],
+  deflection: ['Отвлечение', 'Фигуру соперника заставляют бросить поле или линию, которые она защищала.'],
+  attraction: ['Завлечение', 'Фигуру соперника заманивают на поле, где её ждёт удар.'],
+  capturingDefender: ['Уничтожение защитника', 'Сначала убирается фигура, которая защищает нужное тебе поле.'],
+  trappedPiece: ['Ловля фигуры', 'У фигуры нет безопасных отступлений, остаётся на неё напасть.'],
+  sacrifice: ['Жертва', 'Материал отдаётся сейчас, чтобы через пару ходов получить больше.'],
+  promotion: ['Превращение пешки', 'Пешка проходит в ферзи, и соперник не успевает её остановить.'],
+  intermezzo: ['Промежуточный ход', 'Вместо очевидного ответа сначала делается ход с угрозой, на которую приходится отвечать.'],
+  quietMove: ['Тихий ход', 'Ход без шаха и взятия, который создаёт неотразимую угрозу.'],
+  defensiveMove: ['Точная защита', 'Единственный ход, который отражает все угрозы.'],
+  zugzwang: ['Цугцванг', 'У соперника нет полезных ходов: любой ход ухудшает его позицию.'],
+  interference: ['Перекрытие', 'Фигура встаёт между двумя фигурами соперника и разрывает их связь.'],
+  clearance: ['Освобождение поля', 'Фигура уходит, обычно с темпом, чтобы освободить поле или линию для другой.'],
+  xRayAttack: ['Рентген', 'Фигура бьёт или защищает сквозь другую, стоящую на той же линии.'],
 };
 const T = Object.assign({ rating: 800, n: 0, streak: 0, day: '', today: 0, theme: 'all', sinceReview: 0, seen: {} }, store.get('ct1.tactics', {}));
+if (!THEMES[T.theme]) T.theme = 'all';
 const saveT = () => store.set('ct1.tactics', T);
-let PUZ = [];
+// Puzzles live in data/puzzles/: one file per 100 rating points, and index.json that says how many puzzles
+// of each theme a band has. Only the bands near the player's rating are downloaded.
+let INDEX = null;
+const PUZ = new Map();        // id -> puzzle, from the bands loaded so far
+const bandLoads = new Map();  // band -> promise of its download
 let cur = null;      // current puzzle state
 let mode = 'tactics';
 const today = () => new Date().toLocaleDateString('sv');
@@ -83,30 +105,59 @@ function renderStats(delta) {
   d.className = delta > 0 ? 'up' : 'down';
   $('#s-streak').textContent = T.streak;
   $('#s-today').textContent = T.today;
-  $('#s-due').textContent = Object.values(T.seen).filter((r) => r.due && r.due <= now()).length;
+  $('#s-due').textContent = Object.values(T.seen).filter((r) => r.p && r.due && r.due <= now()).length;
 }
-function renderThemes() {
-  const box = $('#themes'); box.replaceChildren();
-  for (const [key, [name]] of Object.entries(THEMES)) {
-    const b = document.createElement('button');
-    b.className = 'chip'; b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', String(T.theme === key));
-    b.onclick = () => { T.theme = key; saveT(); renderThemes(); nextPuzzle(); };
-    box.append(b);
+const themeEl = $('#theme'), levelEl = $('#level');
+for (const [key, [name]] of Object.entries(THEMES)) themeEl.add(new Option(name, key));
+themeEl.value = T.theme;
+themeEl.onchange = () => { T.theme = themeEl.value; saveT(); nextPuzzle(); };
+for (let r = 600; r <= 2800; r += 200) levelEl.add(new Option(r, r));
+levelEl.onchange = () => { // jump straight to another level instead of climbing there puzzle by puzzle
+  if (!levelEl.value) return;
+  T.rating = +levelEl.value; T.n = 0; levelEl.value = ''; saveT(); renderStats(0); nextPuzzle();
+};
+
+function loadBand(b) {
+  if (!bandLoads.has(b)) {
+    bandLoads.set(b, fetch(`data/puzzles/${b}.json`)
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then((list) => { for (const p of list) { p.b = b; PUZ.set(p.id, p); } })
+      .catch((e) => { bandLoads.delete(b); throw e; }));
+  }
+  return bandLoads.get(b);
+}
+// Downloads bands outward from the player's rating until there are enough unsolved puzzles of the chosen theme.
+async function ensurePool() {
+  const all = Object.keys(INDEX.bands).map(Number).sort((a, b) => a - b);
+  const center = Math.max(all[0], Math.min(all[all.length - 1], Math.floor(T.rating / INDEX.step) * INDEX.step));
+  const order = all.filter((b) => T.theme === 'all' || INDEX.bands[b].themes[T.theme]).sort((a, b) => Math.abs(a - center) - Math.abs(b - center) || a - b);
+  await Promise.all(order.slice(0, 3).map(loadBand));
+  for (let i = 2; i < order.length; i++) {
+    await loadBand(order[i]);
+    const reach = Math.abs(order[i] - center);
+    let fresh = 0;
+    for (const p of PUZ.values()) if (Math.abs(p.b - center) <= reach && (T.theme === 'all' || p.t === T.theme) && !T.seen[p.id]) fresh++;
+    if (fresh >= 30) break;
   }
 }
 function pickPuzzle() {
-  const pool = PUZ.filter((p) => (T.theme === 'all' || p.t === T.theme) && p.id !== cur?.p.id);
-  const due = pool.filter((p) => T.seen[p.id]?.due && T.seen[p.id].due <= now()).sort((a, b) => T.seen[a.id].due - T.seen[b.id].due);
-  const fresh = pool.filter((p) => !T.seen[p.id]);
-  if (due.length && (T.sinceReview >= 3 || !fresh.length)) { T.sinceReview = 0; return { p: due[0], review: true }; }
+  const match = (p) => (T.theme === 'all' || p.t === T.theme) && p.id !== cur?.p.id;
+  const due = Object.values(T.seen).filter((r) => r.p && r.due && r.due <= now() && match(r.p)).sort((a, b) => a.due - b.due);
+  const fresh = [...PUZ.values()].filter((p) => match(p) && !T.seen[p.id]);
+  if (due.length && (T.sinceReview >= 3 || !fresh.length)) { T.sinceReview = 0; return { p: due[0].p, review: true }; }
   T.sinceReview++;
   if (fresh.length) {
     const near = fresh.map((p) => [Math.abs(p.r - T.rating) + Math.random() * 60, p]).sort((a, b) => a[0] - b[0]);
     return { p: near[Math.floor(Math.random() * Math.min(8, near.length))][1], review: false };
   }
+  const pool = [...PUZ.values()].filter(match); // everything is solved: repeat something
   return { p: pool[Math.floor(Math.random() * pool.length)], review: true };
 }
-function nextPuzzle() {
+let picking = 0;
+async function nextPuzzle() {
+  const turn = ++picking;
+  try { await ensurePool(); } catch { if (!PUZ.size) { $('#t-fb').textContent = 'Не удалось загрузить задачи. Обнови страницу.'; return; } }
+  if (turn !== picking) return; // a newer request is already on its way
   const pick = pickPuzzle();
   if (!pick.p) return;
   const p = pick.p, ch = new Chess(p.fen);
@@ -129,11 +180,12 @@ function recordPuzzle(st, ok) {
     const exp = 1 / (1 + 10 ** ((st.p.r - T.rating) / 400));
     const k = T.n < 15 ? 48 : 24;
     const before = Math.round(T.rating);
-    T.rating = Math.max(400, Math.min(2200, T.rating + k * ((ok ? 1 : 0) - exp)));
+    T.rating = Math.max(400, Math.min(3000, T.rating + k * ((ok ? 1 : 0) - exp)));
     st.delta = Math.round(T.rating) - before;
     T.n++;
     if (ok) { rec.box = STEPS.length; rec.due = 0; } else reschedule(rec, false);
   } else reschedule(rec, ok);
+  if (rec.due) rec.p = { id: st.p.id, fen: st.p.fen, moves: st.p.moves, r: st.p.r, t: st.p.t }; else delete rec.p; // kept so it can come back even when its band is not loaded
   T.seen[st.p.id] = rec;
   T.streak = ok ? T.streak + 1 : 0;
   if (T.day !== today()) { T.day = today(); T.today = 0; }
@@ -196,8 +248,8 @@ function renderTactics() {
   const r = document.createElement('span'); r.className = 'tag'; r.textContent = st.p.r; parts.push(r);
   if (st.review) { const t = document.createElement('span'); t.className = 'tag review'; t.textContent = 'повторение'; parts.push(t); }
   setText(eb, ...parts);
-  $('#t-prompt').textContent = st.done ? (st.failed ? 'Запомни идею' : 'Решено') : (st.me === 'white' ? 'Ход белых' : 'Ход чёрных') + '. Найди лучший ход';
-  $('#t-detail').textContent = st.done ? '' : st.step === 0 ? 'Сначала ходит соперник.' : 'Ты играешь ' + (st.me === 'white' ? 'белыми' : 'чёрными') + '.';
+  $('#t-prompt').textContent = st.done ? (st.failed ? 'Запомни идею' : 'Решено') : 'Найди лучший ход';
+  $('#t-detail').textContent = st.done ? '' : 'Ты играешь ' + (st.me === 'white' ? 'белыми' : 'чёрными') + '.';
   const fb = $('#t-fb'); fb.className = 'fb ' + st.fb[0]; fb.textContent = st.fb[1];
   $('#t-next').hidden = !st.done;
   $('#t-hint').hidden = st.done; $('#t-solve').hidden = st.done;
@@ -349,8 +401,8 @@ function renderProgress() {
   const j = job; if (!j || mode !== 'blunders') return;
   $('#b-progress-title').textContent = j.failed ? 'Движок не загрузился' : j.done ? 'Разбор закончен' : 'Разбираю партии';
   $('#b-progress-text').textContent = j.failed ? 'Обнови страницу и попробуй ещё раз.'
-    : j.done ? `${j.total} ${plural(j.total, ['партия', 'партии', 'партий'])}, найдено ${j.found} ${plural(j.found, ['позиция', 'позиции', 'позиций'])} с зевками и ошибками.`
-    : `Партия ${j.i} из ${j.total}, полуход ${j.ply} из ${j.plies}. Найдено зевков и ошибок: ${j.found}.`;
+    : j.done ? `Партий: ${j.total}. Найдено зевков и ошибок: ${j.found}.`
+    : `Партия ${j.i} из ${j.total}. Найдено: ${j.found}.`;
   $('#b-bar').style.width = (j.done ? 100 : ((j.i - 1) + (j.plies ? j.ply / j.plies : 0)) / j.total * 100) + '%';
   $('#b-cancel').hidden = j.done;
 }
@@ -393,7 +445,7 @@ function renderBlunders() {
   if (job) renderProgress();
   if (has) {
     const due = dueItems().length, learned = B.items.filter((i) => !i.due).length;
-    $('#b-summary-text').textContent = `Позиций: ${B.items.length}. К повторению сейчас: ${due}. Выучено: ${learned}.` + (B.items.some((i) => i.sample) ? ' Это пример, свои партии его заменят.' : '');
+    $('#b-summary-text').textContent = `Позиций: ${B.items.length}. Повторить: ${due}. Выучено: ${learned}.`;
   }
   if (!st) {
     show(new Chess(), { orientation: 'white', movable: false });
@@ -493,7 +545,7 @@ async function importByNick() {
   const site = SITES[siteEl.value] || SITES.chesscom, nick = nickEl.value.trim(), limit = +$('#limit').value, btn = $('#b-mine');
   $('#b-err').hidden = true;
   if (!site.nick.test(nick)) return showErr(nick ? `Ник на ${site.name}: ${site.size}, латинские буквы, цифры, дефис и подчёркивание.` : `Введи свой ник на ${site.name}.`);
-  loading = true; btn.disabled = true; btn.textContent = 'Загружаю партии…';
+  loading = true; btn.disabled = true; btn.textContent = 'Загружаю…';
   try {
     const { total, text } = await site.load(nick, limit);
     if (!total) showErr(`У игрока ${nick} пока нет партий на ${site.name}.`);
@@ -504,7 +556,7 @@ async function importByNick() {
       : e.status === 429 ? `${site.name} просит подождать. Попробуй через минуту.`
       : `Не удалось загрузить партии с ${site.name}. Проверь интернет и попробуй ещё раз.`);
   }
-  loading = false; btn.disabled = false; btn.textContent = 'Разобрать партии';
+  loading = false; btn.disabled = false; btn.textContent = 'Разобрать';
 }
 $('#b-form').onsubmit = (e) => { e.preventDefault(); importByNick(); };
 
@@ -525,7 +577,7 @@ function route() {
   $('#p-tactics').hidden = mode !== 'tactics'; $('#p-blunders').hidden = mode !== 'blunders';
   for (const m of ['tactics', 'blunders']) { const t = $('#tab-' + m); if (m === mode) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
   frame.classList.remove('ok', 'bad');
-  if (mode === 'tactics') { if (cur) renderTactics(); else if (PUZ.length) nextPuzzle(); }
+  if (mode === 'tactics') { if (cur) renderTactics(); else if (INDEX) nextPuzzle(); }
   else { if (!curB && B.items.length) nextBlunder(); else renderBlunders(); }
 }
 addEventListener('hashchange', route);
@@ -534,9 +586,9 @@ addEventListener('keydown', (e) => {
   const b = mode === 'tactics' ? $('#t-next') : $('#b-next'); if (!b.hidden) b.click();
 });
 
-window.ct = { state: () => ({ cur, curB, job, T, B, engine }) }; // for poking around in the console
-renderThemes(); renderStats(0); updateCount();
+window.ct = { cg, state: () => ({ cur, curB, job, T, B, engine }) }; // for poking around in the console
+renderStats(0); updateCount();
 show(new Chess(), { orientation: 'white', movable: false });
-try { PUZ = await (await fetch('data/puzzles.json')).json(); }
+try { const r = await fetch('data/puzzles/index.json'); if (!r.ok) throw new Error('HTTP ' + r.status); INDEX = await r.json(); }
 catch { $('#t-fb').textContent = 'Не удалось загрузить задачи. Обнови страницу.'; }
 route();

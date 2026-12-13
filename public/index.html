@@ -52,9 +52,9 @@
       <div><dt>Сегодня</dt><dd id="s-today"></dd></div>
       <div><dt>Повторить</dt><dd id="s-due"></dd></div>
     </dl>
-    <div>
-      <p class="label">Тема</p>
-      <div class="chips" id="themes" role="group" aria-label="Тема задач"></div>
+    <div class="row">
+      <select class="field" id="theme" aria-label="Тема задач" style="width:auto;min-width:0;flex:1 1 150px"></select>
+      <select class="field" id="level" aria-label="Сменить рейтинг" style="width:auto"><option value="" selected>Сменить рейтинг</option></select>
     </div>
   </section>
 
@@ -91,31 +91,26 @@
       </div>
     </div>
     <div id="b-import">
-      <p class="label">Партии с Chess.com или Lichess</p>
-      <p class="note" style="margin:8px 0 12px">Выбери площадку и введи свой ник. Тренажёр скачает твои последние партии, прогонит их через движок и соберёт задачи из твоих зевков и ошибок.</p>
-      <form class="row" id="b-form">
+      <p class="label">Твои партии</p>
+      <form class="row" id="b-form" style="margin-top:10px">
         <select class="field" id="site" aria-label="Площадка" style="width:auto"><option value="chesscom" selected>Chess.com</option><option value="lichess">Lichess</option></select>
         <input class="field" id="nick" aria-label="Ник" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="твой ник" style="flex:1 1 130px">
-        <button class="btn primary" id="b-mine" type="submit">Разобрать партии</button>
+        <select class="field" id="limit" aria-label="Сколько партий разобрать" style="width:auto"><option value="5" selected>5 партий</option><option value="10">10 партий</option><option value="20">20 партий</option></select>
+        <button class="btn primary" id="b-mine" type="submit">Разобрать</button>
       </form>
-      <div class="row" style="margin-top:10px"><label for="limit" class="note">Сколько партий за раз</label>
-        <select class="field" id="limit" style="width:auto"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select></div>
-      <p class="note" style="margin-top:10px">Каждый запуск берёт самые свежие из ещё не разобранных.</p>
       <p class="err" id="b-err" hidden></p>
-      <details class="paste" style="margin-top:18px"><summary>Или загрузи партии файлом PGN</summary>
-        <label class="drop" id="drop" for="file" style="margin-top:10px"><input type="file" id="file" accept=".pgn,.txt,text/plain"><b>Выбери файл .pgn</b> или перетащи его сюда</label>
-        <textarea id="pgn-text" spellcheck="false" aria-label="PGN текстом" placeholder="Или вставь PGN текстом: [Event &quot;Live Chess&quot;] ..."></textarea>
+      <details class="paste" style="margin-top:14px"><summary>Файл PGN</summary>
+        <label class="drop" id="drop" for="file" style="margin-top:10px"><input type="file" id="file" accept=".pgn,.txt,text/plain"><b>Выбери файл</b> или перетащи сюда</label>
+        <textarea id="pgn-text" spellcheck="false" aria-label="PGN текстом" placeholder="Или вставь PGN"></textarea>
         <button class="btn quiet" id="pgn-go" style="margin-top:6px">Разобрать</button>
       </details>
-      <p class="note" style="margin-top:16px">Нет аккаунта? <button class="btn quiet" id="b-sample">Разобрать пример партии</button></p>
+      <div class="actions" style="margin-top:12px"><button class="btn quiet" id="b-sample">Пример партии</button></div>
     </div>
   </section>
 </main>
 
 <footer class="foot">
-  <p>Прогресс хранится только в этом браузере. Партии загружаются с открытых API Chess.com и Lichess прямо в браузер и никуда не отправляются. Рейтинг в тренажёре считается по рейтингам задач Lichess и не равен рейтингу на Chess.com.</p>
-  <p>Задачи: открытая база Lichess (CC0). Движок: Stockfish 19 Lite в сборке <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">stockfish.js</a> (GPL-3). Доска: <a href="https://github.com/lichess-org/chessground" target="_blank" rel="noopener">chessground</a> (GPL-3), фигуры cburnett. Правила: <a href="https://github.com/jhlywa/chess.js" target="_blank" rel="noopener">chess.js</a>.</p>
-  <p>Тренажёр распространяется по лицензии GPL-3. <a href="https://github.com/kolac300/chess-trainer" target="_blank" rel="noopener">Исходный код на GitHub</a>.</p>
+  <p>Прогресс хранится в этом браузере. Задачи: Lichess. Движок: <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish</a>. Доска: <a href="https://github.com/lichess-org/chessground" target="_blank" rel="noopener">chessground</a>. <a href="https://github.com/kolac300/chess-trainer" target="_blank" rel="noopener">Исходный код</a> (GPL-3).</p>
 </footer>
 
 <script type="module" src="app.js"></script>
