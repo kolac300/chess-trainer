@@ -272,7 +272,7 @@ function severity(b, a, slack = 0) {
 }
 
 /* ---------- my blunders ---------- */
-const B = Object.assign({ nick: '', items: [], games: [] }, store.get('ct1.blunders', {}));
+const B = Object.assign({ site: 'chesscom', nick: '', items: [], games: [] }, store.get('ct1.blunders', {}));
 const saveB = () => store.set('ct1.blunders', B);
 let curB = null;   // { it, ch, ... }
 let job = null;    // running analysis
@@ -280,7 +280,8 @@ let importOpen = false;
 
 const splitPgn = (text) => text.replace(/\r/g, '').split(/\n(?=\[Event )/).map((s) => s.trim()).filter((s) => s.startsWith('['));
 const headersOf = (pgn) => { const h = {}; for (const m of pgn.matchAll(/^\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]/gm)) h[m[1]] = m[2]; return h; };
-const gid = (g) => g.h.Link || [g.h.White, g.h.Black, g.h.Date, g.h.UTCTime, g.pgn.length].join('|'); // g: { pgn, h }
+const lichessUrl = (h) => (/^https:\/\/lichess\.org\/[\w/]+$/.test(h.Site || '') ? h.Site : ''); // Lichess puts the game page into Site
+const gid = (g) => g.h.Link || lichessUrl(g.h) || [g.h.White, g.h.Black, g.h.Date, g.h.UTCTime, g.pgn.length].join('|'); // g: { pgn, h }
 const sanOf = (fen, uci) => { try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch { return uci; } };
 
 async function analyze(text, { nick, limit, sample }) {
@@ -332,7 +333,7 @@ async function analyze(text, { nick, limit, sample }) {
           played, san: m.san, best: eb.best, bestSan: sanOf(fens[k - 1], eb.best), refute: ea.best || '', refuteSan: ea.best ? sanOf(fens[k], ea.best) : '',
           evB: b, evA: a, loss, me: myColor === 'w' ? 'white' : 'black', moveNo: Math.floor((k - 1) / 2) + 1,
           opp: String((myColor === 'w' ? g.h.Black : g.h.White) || '').slice(0, 40), date: g.h.Date || '',
-          link: /^https:\/\/www\.chess\.com\//.test(g.h.Link || '') ? g.h.Link : '', sample: !!sample, box: 0, due: now(),
+          link: /^https:\/\/www\.chess\.com\//.test(g.h.Link || '') ? g.h.Link : lichessUrl(g.h), sample: !!sample, box: 0, due: now(),
         });
         j.found++; saveB();
         if (mode === 'blunders') { if (!curB) nextBlunder(); else renderBlunders(); }
@@ -423,7 +424,8 @@ function renderBlunders() {
   $('#b-best').hidden = st.done;
   $('#b-why').textContent = st.why ? 'Вернуться к позиции' : 'Чем плох мой ход';
   $('#b-best').disabled = st.busy;
-  const link = $('#b-link'); link.hidden = !it.link; if (it.link) link.href = it.link;
+  const link = $('#b-link'); link.hidden = !it.link;
+  if (it.link) { link.href = it.link; link.textContent = 'Партия на ' + (it.link.startsWith('https://lichess.org/') ? 'Lichess' : 'Chess.com'); }
 }
 $('#b-next').onclick = () => nextBlunder();
 $('#b-again').onclick = () => nextBlunder(true);
@@ -445,15 +447,18 @@ $('#b-clear').onclick = (e) => {
 };
 
 /* import form */
-const nickEl = $('#nick');
+const nickEl = $('#nick'), siteEl = $('#site');
 nickEl.value = B.nick;
 nickEl.oninput = () => { B.nick = nickEl.value.trim(); saveB(); };
 const showErr = (text) => { const e = $('#b-err'); e.textContent = text; e.hidden = false; };
 
-// Chess.com public API: open to any site, no key. Archives are one URL per month the player has games in.
+// Both sites have a public API that any page may call from the browser without a key.
+// Each loader returns the player's newest games that are not analysed yet as one PGN text, oldest first,
+// and total: how many games it looked at.
+const getOk = async (url) => { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return r; };
+const getJson = async (url) => (await getOk(url)).json();
+// Chess.com: archives are one URL per month the player has games in. Looks back up to six of them.
 const CHESSCOM = 'https://api.chess.com/pub/player/';
-const getJson = async (url) => { const r = await fetch(url); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return r.json(); };
-// The player's newest games that are not analysed yet, as one PGN text, oldest first. Looks back up to six months.
 async function fetchChessCom(nick, limit) {
   const { archives = [] } = await getJson(CHESSCOM + encodeURIComponent(nick.toLowerCase()) + '/games/archives');
   const months = archives.filter((u) => typeof u === 'string' && u.startsWith(CHESSCOM)).slice(-6).reverse();
@@ -466,22 +471,38 @@ async function fetchChessCom(nick, limit) {
   }
   return { total, text: fresh.sort((a, b) => a.t - b.t).slice(-limit).map((g) => g.pgn.trim()).join('\n\n') };
 }
+// Lichess: one request, newest games first, standard chess only. It asks for enough games to get past the ones analysed earlier.
+const LICHESS = 'https://lichess.org/api/games/user/';
+async function fetchLichess(nick, limit) {
+  const max = Math.min(300, limit + B.games.filter((id) => id.startsWith('https://lichess.org/')).length);
+  const r = await getOk(`${LICHESS}${encodeURIComponent(nick)}?max=${max}&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence&clocks=false&evals=false&opening=false`);
+  const games = splitPgn(await r.text()).map((pgn) => ({ pgn, h: headersOf(pgn) }));
+  const fresh = games.filter((g) => !B.games.includes(gid(g))).slice(0, limit).reverse();
+  return { total: games.length, text: fresh.map((g) => g.pgn).join('\n\n') };
+}
+const SITES = {
+  chesscom: { name: 'Chess.com', nick: /^[A-Za-z0-9_-]{3,25}$/, size: 'от 3 до 25 знаков', load: fetchChessCom },
+  lichess: { name: 'Lichess', nick: /^[A-Za-z0-9_-]{2,30}$/, size: 'от 2 до 30 знаков', load: fetchLichess },
+};
+if (!SITES[B.site]) B.site = 'chesscom';
+siteEl.value = B.site;
+siteEl.onchange = () => { B.site = siteEl.value; saveB(); $('#b-err').hidden = true; };
 let loading = false;
 async function importByNick() {
   if (loading) return;
-  const nick = nickEl.value.trim(), limit = +$('#limit').value, btn = $('#b-mine');
+  const site = SITES[siteEl.value] || SITES.chesscom, nick = nickEl.value.trim(), limit = +$('#limit').value, btn = $('#b-mine');
   $('#b-err').hidden = true;
-  if (!/^[A-Za-z0-9_-]{3,25}$/.test(nick)) return showErr(nick ? 'Ник на Chess.com: от 3 до 25 знаков, латинские буквы, цифры, дефис и подчёркивание.' : 'Введи свой ник на Chess.com.');
+  if (!site.nick.test(nick)) return showErr(nick ? `Ник на ${site.name}: ${site.size}, латинские буквы, цифры, дефис и подчёркивание.` : `Введи свой ник на ${site.name}.`);
   loading = true; btn.disabled = true; btn.textContent = 'Загружаю партии…';
   try {
-    const { total, text } = await fetchChessCom(nick, limit);
-    if (!total) showErr(`У игрока ${nick} пока нет партий на Chess.com.`);
+    const { total, text } = await site.load(nick, limit);
+    if (!total) showErr(`У игрока ${nick} пока нет партий на ${site.name}.`);
     else if (!text) showErr('Все последние партии уже разобраны. Сыграй ещё и возвращайся.');
     else analyze(text, { nick, limit, sample: false });
   } catch (e) {
-    showErr(e.status === 404 ? `Игрок ${nick} не найден на Chess.com. Проверь ник.`
-      : e.status === 429 ? 'Chess.com просит подождать. Попробуй через минуту.'
-      : 'Не удалось загрузить партии с Chess.com. Проверь интернет и попробуй ещё раз.');
+    showErr(e.status === 404 ? `Игрок ${nick} не найден на ${site.name}. Проверь ник и площадку.`
+      : e.status === 429 ? `${site.name} просит подождать. Попробуй через минуту.`
+      : `Не удалось загрузить партии с ${site.name}. Проверь интернет и попробуй ещё раз.`);
   }
   loading = false; btn.disabled = false; btn.textContent = 'Разобрать партии';
 }

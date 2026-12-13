@@ -5,7 +5,7 @@ A chess trainer for beginners that runs entirely in the browser. The interface i
 | Tab | What happens |
 | --- | --- |
 | Тактика (Tactics) | Easy puzzles from the Lichess database, picked close to your trainer rating: mate in 1 and 2, back-rank mate, hanging piece, fork, pin, skewer. |
-| Мои ошибки (My mistakes) | Type your Chess.com username. The page downloads your latest games, runs them through Stockfish, finds your blunders and mistakes and turns each one into a task: find a better move. |
+| Мои ошибки (My mistakes) | Pick Chess.com or Lichess and type your username. The page downloads your latest games, runs them through Stockfish, finds your blunders and mistakes and turns each one into a task: find a better move. |
 
 Puzzles and positions you get wrong come back for review after 10 minutes, then 1, 3, 7 and 16 days.
 Progress is kept in the browser (`localStorage`); there is no server side and no account.
@@ -29,7 +29,7 @@ start the engine worker or load the data files from a `file://` page.
 
 - [public/index.html](public/index.html), [public/styles.css](public/styles.css): the page.
 - [public/app.js](public/app.js): everything else. The board, the puzzle flow, the rating, spaced
-  repetition, loading games from Chess.com and the search for blunders and mistakes.
+  repetition, loading games from Chess.com and Lichess and the search for blunders and mistakes.
 - [public/data/puzzles.json](public/data/puzzles.json): the puzzle set. Each entry has a position, the
   solution line, a rating and a theme.
 - [public/engine/](public/engine/): Stockfish 19 Lite, the single-threaded WASM build from
@@ -38,13 +38,13 @@ start the engine worker or load the data files from a `file://` page.
 
 chess.js, chessground and the fonts load from CDNs, so the page needs internet access even when served locally.
 
-Games come from the [Chess.com public API](https://www.chess.com/news/view/published-data-api), which any
-site may call from the browser without a key. No username is built in: whoever opens the page types
+Games come from the public APIs of [Chess.com](https://www.chess.com/news/view/published-data-api) and
+[Lichess](https://lichess.org/api), which any site may call from the browser without a key. No username is built in: whoever opens the page types
 their own, and it is remembered in that browser only. A PGN file from any other source can be loaded instead.
 
 ## How blunders and mistakes are found
 
-Each run takes the newest games that have not been analysed yet (5, 10 or 20, going back up to six months).
+Each run takes the newest games that have not been analysed yet (5, 10 or 20; on Chess.com it looks back up to six months, on Lichess up to 300 games).
 Every position of a game gets a quick engine look (depth 12 or 0.2 s, whichever comes first). A move of
 yours that loses a lot is checked again more deeply (depth 16 or 0.9 s). It counts as a blunder when the
 engine's estimate of your winning chances drops sharply or the evaluation drops by three pawns or more,
