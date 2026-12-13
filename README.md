@@ -16,7 +16,7 @@ move before you play. A bar next to the board shows the engine's evaluation from
 blank while a puzzle is being solved, so it does not give the answer away). Arrows and circles are drawn on
 the board with the right mouse button.
 
-The two arrows under the board (and the left and right arrow keys) step back and forward: through the game
+The two arrows in the panel next to the board (and the left and right arrow keys) step back and forward: through the game
 played so far when playing on, through the moves of a solved puzzle, and through the printed line in a
 mistake task. A move made from an earlier position of yours continues the game from there.
 

@@ -493,11 +493,13 @@ function stepNav(d) {
 }
 function renderNav() {
   const n = navInfo();
-  $('#nav-back').disabled = !n || n.i === 0 || n.list.length < 2;
-  $('#nav-fwd').disabled = !n || n.i >= n.list.length - 1;
+  // the arrows sit in the panel of each view; they are hidden where there is nothing to walk through, and only greyed out while the engine thinks
+  for (const el of document.querySelectorAll('.nav')) el.hidden = !n && !play;
+  for (const el of document.querySelectorAll('.nav-back')) el.disabled = !n || n.i === 0 || n.list.length < 2;
+  for (const el of document.querySelectorAll('.nav-fwd')) el.disabled = !n || n.i >= n.list.length - 1;
 }
-$('#nav-back').onclick = () => stepNav(-1);
-$('#nav-fwd').onclick = () => stepNav(1);
+for (const el of document.querySelectorAll('.nav-back')) el.onclick = () => stepNav(-1);
+for (const el of document.querySelectorAll('.nav-fwd')) el.onclick = () => stepNav(1);
 $('#t-play').onclick = () => { if (cur?.done) startPlay(cur.ch, cur.me); };
 $('#b-play').onclick = () => { if (curB?.done) startPlay(curB.ch, curB.it.me); };
 

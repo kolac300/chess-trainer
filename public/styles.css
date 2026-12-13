@@ -59,9 +59,10 @@ cg-board square.check{background:radial-gradient(ellipse at center,rgba(220,40,2
 .coords{position:absolute;inset:0;pointer-events:none;font:600 10px/1 var(--mono);z-index:3}
 .coords span{position:absolute;color:var(--sq-dark)}
 .coords span.on-dark{color:var(--sq-light)}
-.under{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
-.nav{display:inline-flex;gap:6px}
-.navbtn{width:44px;height:32px;border:1.5px solid var(--ink);border-radius:5px;background:transparent;color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+.under{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.nav{display:inline-flex;gap:6px;margin-left:auto;align-self:stretch}
+.nav[hidden]{display:none}
+.navbtn{width:44px;min-height:38px;height:100%;border:1.5px solid var(--ink);border-radius:5px;background:transparent;color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
 .navbtn:hover:not(:disabled){background:var(--paper)}
 .navbtn:disabled{opacity:.3;cursor:default}
 .turn{display:inline-flex;align-items:center;gap:8px}

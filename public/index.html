@@ -38,10 +38,6 @@
     </div>
     <div class="under">
       <span class="turn" id="turn"></span>
-      <span class="nav">
-        <button class="navbtn" id="nav-back" aria-label="Ход назад" title="Ход назад" data-t-aria="navBack" disabled>←</button>
-        <button class="navbtn" id="nav-fwd" aria-label="Ход вперёд" title="Ход вперёд" data-t-aria="navFwd" disabled>→</button>
-      </span>
       <span id="engine-status">Движок загружается</span>
     </div>
   </div>
@@ -58,6 +54,10 @@
       <button class="btn" id="t-hint" data-t="hint">Подсказка</button>
       <button class="btn" id="t-solve" data-t="showSolution">Показать решение</button>
       <button class="btn" id="t-play" data-t="playOn" hidden>Доиграть</button>
+      <span class="nav" hidden>
+        <button class="navbtn nav-back" aria-label="Ход назад" title="Ход назад" data-t-aria="navBack" disabled>←</button>
+        <button class="navbtn nav-fwd" aria-label="Ход вперёд" title="Ход вперёд" data-t-aria="navFwd" disabled>→</button>
+      </span>
     </div>
     <dl class="ledger">
       <div><dt data-t="rating">Рейтинг</dt><dd><span id="s-rating"></span><small id="s-delta"></small></dd></div>
@@ -85,6 +85,10 @@
       <button class="btn" id="b-best" data-t="showBest">Показать лучший ход</button>
       <button class="btn" id="b-play" data-t="playOn" hidden>Доиграть</button>
       <a id="b-link" href="#blunders" target="_blank" rel="noopener" hidden></a>
+      <span class="nav" hidden>
+        <button class="navbtn nav-back" aria-label="Ход назад" title="Ход назад" data-t-aria="navBack" disabled>←</button>
+        <button class="navbtn nav-fwd" aria-label="Ход вперёд" title="Ход вперёд" data-t-aria="navFwd" disabled>→</button>
+      </span>
     </div>
     <div id="b-idle" hidden>
       <p class="eyebrow" data-t="queueEmpty">Очередь пуста</p>
@@ -134,6 +138,10 @@
       <button class="btn primary" id="p-exit" data-t="back">Назад</button>
       <button class="btn" id="p-hint" data-t="hint">Подсказка</button>
       <button class="btn" id="p-undo" data-t="takeBack">Вернуть ход</button>
+      <span class="nav" hidden>
+        <button class="navbtn nav-back" aria-label="Ход назад" title="Ход назад" data-t-aria="navBack" disabled>←</button>
+        <button class="navbtn nav-fwd" aria-label="Ход вперёд" title="Ход вперёд" data-t-aria="navFwd" disabled>→</button>
+      </span>
     </div>
   </section>
 </main>
