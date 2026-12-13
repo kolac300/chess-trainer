@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шахматный тренажёр</title>
+<meta name="description" content="Шахматный тренажёр для начинающих: тактические задачи из базы Lichess и разбор зевков и ошибок из своих партий с Chess.com с помощью Stockfish.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Sofia+Sans+Extra+Condensed:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.cburnett.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <h1 class="mark">Шахматный <b>тренажёр</b></h1>
+  <nav class="tabs" aria-label="Режимы">
+    <a href="#tactics" id="tab-tactics" aria-current="page">Тактика</a>
+    <a href="#blunders" id="tab-blunders">Мои ошибки<span class="count" id="tab-count" hidden></span></a>
+  </nav>
+</header>
+
+<main class="stage">
+  <div class="board-col">
+    <div class="board-frame" id="frame">
+      <div class="board" id="board"></div>
+      <div class="coords" id="coords" aria-hidden="true"></div>
+    </div>
+    <div class="under">
+      <span class="turn" id="turn"></span>
+      <span id="engine-status">Движок загружается</span>
+    </div>
+  </div>
+
+  <section class="panel" id="p-tactics" aria-label="Тактика">
+    <div>
+      <p class="eyebrow" id="t-eyebrow">Задача</p>
+      <h2 class="prompt" id="t-prompt">Найди лучший ход</h2>
+      <p class="detail" id="t-detail"></p>
+      <p class="fb" id="t-fb" aria-live="polite"></p>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="t-next" hidden>Следующая задача</button>
+      <button class="btn" id="t-hint">Подсказка</button>
+      <button class="btn" id="t-solve">Показать решение</button>
+    </div>
+    <dl class="ledger">
+      <div><dt>Рейтинг</dt><dd><span id="s-rating"></span><small id="s-delta"></small></dd></div>
+      <div><dt>Серия</dt><dd id="s-streak"></dd></div>
+      <div><dt>Сегодня</dt><dd id="s-today"></dd></div>
+      <div><dt>Повторить</dt><dd id="s-due"></dd></div>
+    </dl>
+    <div>
+      <p class="label">Тема</p>
+      <div class="chips" id="themes" role="group" aria-label="Тема задач"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-blunders" aria-label="Мои ошибки" hidden>
+    <div id="b-train" hidden>
+      <p class="eyebrow" id="b-eyebrow"></p>
+      <h2 class="prompt" id="b-prompt">Найди ход лучше</h2>
+      <p class="detail" id="b-detail"></p>
+      <p class="fb" id="b-fb" aria-live="polite"></p>
+    </div>
+    <div class="actions" id="b-actions" hidden>
+      <button class="btn primary" id="b-next" hidden>Следующая позиция</button>
+      <button class="btn" id="b-why">Чем плох мой ход</button>
+      <button class="btn" id="b-best">Показать лучший ход</button>
+      <a id="b-link" href="#blunders" target="_blank" rel="noopener" hidden>Партия на Chess.com</a>
+    </div>
+    <div id="b-idle" hidden>
+      <p class="eyebrow">Очередь пуста</p>
+      <h2 class="prompt">Всё повторено</h2>
+      <p class="detail" id="b-idle-text"></p>
+      <div class="actions" style="margin-top:12px"><button class="btn" id="b-again">Повторить сейчас</button></div>
+    </div>
+    <div id="b-progress" hidden>
+      <p class="label" id="b-progress-title">Разбираю партии</p>
+      <p class="note" id="b-progress-text"></p>
+      <div class="bar"><i id="b-bar"></i></div>
+      <div class="actions" style="margin-top:12px"><button class="btn quiet" id="b-cancel">Остановить</button></div>
+    </div>
+    <div id="b-summary" hidden>
+      <p class="note" id="b-summary-text"></p>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn quiet" id="b-add">Добавить партии</button>
+        <button class="btn quiet" id="b-clear">Удалить всё</button>
+      </div>
+    </div>
+    <div id="b-import">
+      <p class="label">Партии с Chess.com</p>
+      <p class="note" style="margin:8px 0 12px">Введи свой ник. Тренажёр скачает твои последние партии, прогонит их через движок и соберёт задачи из твоих зевков и ошибок.</p>
+      <form class="row" id="b-form">
+        <input class="field" id="nick" aria-label="Ник на Chess.com" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="25" placeholder="ник на Chess.com" style="flex:1 1 170px">
+        <button class="btn primary" id="b-mine" type="submit">Разобрать партии</button>
+      </form>
+      <div class="row" style="margin-top:10px"><label for="limit" class="note">Сколько партий за раз</label>
+        <select class="field" id="limit" style="width:auto"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select></div>
+      <p class="note" style="margin-top:10px">Каждый запуск берёт самые свежие из ещё не разобранных.</p>
+      <p class="err" id="b-err" hidden></p>
+      <details class="paste" style="margin-top:18px"><summary>Или загрузи партии файлом PGN</summary>
+        <label class="drop" id="drop" for="file" style="margin-top:10px"><input type="file" id="file" accept=".pgn,.txt,text/plain"><b>Выбери файл .pgn</b> или перетащи его сюда</label>
+        <textarea id="pgn-text" spellcheck="false" aria-label="PGN текстом" placeholder="Или вставь PGN текстом: [Event &quot;Live Chess&quot;] ..."></textarea>
+        <button class="btn quiet" id="pgn-go" style="margin-top:6px">Разобрать</button>
+      </details>
+      <p class="note" style="margin-top:16px">Нет аккаунта на Chess.com? <button class="btn quiet" id="b-sample">Разобрать пример партии</button></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Прогресс хранится только в этом браузере. Партии загружаются с открытого API Chess.com прямо в браузер и никуда не отправляются. Рейтинг в тренажёре считается по рейтингам задач Lichess и не равен рейтингу на Chess.com.</p>
+  <p>Задачи: открытая база Lichess (CC0). Движок: Stockfish 19 Lite в сборке stockfish.js (GPL-3). Доска: chessground (GPL-3), фигуры cburnett. Правила: chess.js.</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
