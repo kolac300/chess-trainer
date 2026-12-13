@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Шахматный тренажёр</title>
-<meta name="description" content="Шахматный тренажёр для начинающих: тактические задачи из базы Lichess и разбор зевков и ошибок из своих партий с Chess.com и Lichess с помощью Stockfish.">
+<meta name="description" content="Шахматный тренажёр: тактические задачи из базы Lichess на любой рейтинг и разбор зевков и ошибок из своих партий с Chess.com и Lichess с помощью Stockfish.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Sofia+Sans+Extra+Condensed:wght@600;800&display=swap">
@@ -14,12 +14,17 @@
 </head>
 <body>
 
+<!-- The Russian text here is what shows before the script runs. Every element with data-t, data-t-aria or
+     data-t-ph gets its text from i18n.js in the chosen language. -->
 <header class="top">
-  <h1 class="mark">Шахматный <b>тренажёр</b></h1>
-  <nav class="tabs" aria-label="Режимы">
-    <a href="#tactics" id="tab-tactics" aria-current="page">Тактика</a>
-    <a href="#blunders" id="tab-blunders">Мои ошибки<span class="count" id="tab-count" hidden></span></a>
+  <h1 class="mark"><span data-t="brand1">Шахматный</span> <b data-t="brand2">тренажёр</b></h1>
+  <nav class="tabs" aria-label="Режимы" data-t-aria="navLabel">
+    <a href="#tactics" id="tab-tactics" aria-current="page" data-t="tabTactics">Тактика</a>
+    <a href="#blunders" id="tab-blunders"><span data-t="tabBlunders">Мои ошибки</span><span class="count" id="tab-count" hidden></span></a>
   </nav>
+  <div class="lang" role="group" aria-label="Язык" data-t-aria="langLabel">
+    <button type="button" data-lang="ru" aria-pressed="true">RU</button><button type="button" data-lang="en" aria-pressed="false">EN</button>
+  </div>
 </header>
 
 <main class="stage">
@@ -34,83 +39,83 @@
     </div>
   </div>
 
-  <section class="panel" id="p-tactics" aria-label="Тактика">
+  <section class="panel" id="p-tactics" aria-label="Тактика" data-t-aria="tabTactics">
     <div>
-      <p class="eyebrow" id="t-eyebrow">Задача</p>
-      <h2 class="prompt" id="t-prompt">Найди лучший ход</h2>
+      <p class="eyebrow" id="t-eyebrow" data-t="puzzle">Задача</p>
+      <h2 class="prompt" id="t-prompt" data-t="findBest">Найди лучший ход</h2>
       <p class="detail" id="t-detail"></p>
       <p class="fb" id="t-fb" aria-live="polite"></p>
     </div>
     <div class="actions">
-      <button class="btn primary" id="t-next" hidden>Следующая задача</button>
-      <button class="btn" id="t-hint">Подсказка</button>
-      <button class="btn" id="t-solve">Показать решение</button>
+      <button class="btn primary" id="t-next" data-t="next" hidden>Следующая задача</button>
+      <button class="btn" id="t-hint" data-t="hint">Подсказка</button>
+      <button class="btn" id="t-solve" data-t="showSolution">Показать решение</button>
     </div>
     <dl class="ledger">
-      <div><dt>Рейтинг</dt><dd><span id="s-rating"></span><small id="s-delta"></small></dd></div>
-      <div><dt>Серия</dt><dd id="s-streak"></dd></div>
-      <div><dt>Сегодня</dt><dd id="s-today"></dd></div>
-      <div><dt>Повторить</dt><dd id="s-due"></dd></div>
+      <div><dt data-t="rating">Рейтинг</dt><dd><span id="s-rating"></span><small id="s-delta"></small></dd></div>
+      <div><dt data-t="streak">Серия</dt><dd id="s-streak"></dd></div>
+      <div><dt data-t="today">Сегодня</dt><dd id="s-today"></dd></div>
+      <div><dt data-t="toReview">Повторить</dt><dd id="s-due"></dd></div>
     </dl>
     <div class="row">
-      <select class="field" id="theme" aria-label="Тема задач" style="width:auto;min-width:0;flex:1 1 150px"></select>
-      <select class="field" id="level" aria-label="Сменить рейтинг" style="width:auto"><option value="" selected>Сменить рейтинг</option></select>
+      <select class="field" id="theme" aria-label="Тема задач" data-t-aria="themeLabel" style="width:auto;min-width:0;flex:1 1 150px"></select>
+      <select class="field" id="level" aria-label="Сменить рейтинг" data-t-aria="changeRating" style="width:auto"><option value="" data-t="changeRating" selected>Сменить рейтинг</option></select>
     </div>
   </section>
 
-  <section class="panel" id="p-blunders" aria-label="Мои ошибки" hidden>
+  <section class="panel" id="p-blunders" aria-label="Мои ошибки" data-t-aria="tabBlunders" hidden>
     <div id="b-train" hidden>
       <p class="eyebrow" id="b-eyebrow"></p>
-      <h2 class="prompt" id="b-prompt">Найди ход лучше</h2>
+      <h2 class="prompt" id="b-prompt" data-t="findBetter">Найди ход лучше</h2>
       <p class="detail" id="b-detail"></p>
       <p class="fb" id="b-fb" aria-live="polite"></p>
     </div>
     <div class="actions" id="b-actions" hidden>
-      <button class="btn primary" id="b-next" hidden>Следующая позиция</button>
-      <button class="btn" id="b-why">Чем плох мой ход</button>
-      <button class="btn" id="b-best">Показать лучший ход</button>
-      <a id="b-link" href="#blunders" target="_blank" rel="noopener" hidden>Партия на Chess.com</a>
+      <button class="btn primary" id="b-next" data-t="nextPos" hidden>Следующая позиция</button>
+      <button class="btn" id="b-why" data-t="whyBad">Чем плох мой ход</button>
+      <button class="btn" id="b-best" data-t="showBest">Показать лучший ход</button>
+      <a id="b-link" href="#blunders" target="_blank" rel="noopener" hidden></a>
     </div>
     <div id="b-idle" hidden>
-      <p class="eyebrow">Очередь пуста</p>
-      <h2 class="prompt">Всё повторено</h2>
+      <p class="eyebrow" data-t="queueEmpty">Очередь пуста</p>
+      <h2 class="prompt" data-t="allReviewed">Всё повторено</h2>
       <p class="detail" id="b-idle-text"></p>
-      <div class="actions" style="margin-top:12px"><button class="btn" id="b-again">Повторить сейчас</button></div>
+      <div class="actions" style="margin-top:12px"><button class="btn" id="b-again" data-t="reviewNow">Повторить сейчас</button></div>
     </div>
     <div id="b-progress" hidden>
-      <p class="label" id="b-progress-title">Разбираю партии</p>
+      <p class="label" id="b-progress-title" data-t="reviewing">Разбираю партии</p>
       <p class="note" id="b-progress-text"></p>
       <div class="bar"><i id="b-bar"></i></div>
-      <div class="actions" style="margin-top:12px"><button class="btn quiet" id="b-cancel">Остановить</button></div>
+      <div class="actions" style="margin-top:12px"><button class="btn quiet" id="b-cancel" data-t="stop">Остановить</button></div>
     </div>
     <div id="b-summary" hidden>
       <p class="note" id="b-summary-text"></p>
       <div class="actions" style="margin-top:10px">
-        <button class="btn quiet" id="b-add">Добавить партии</button>
-        <button class="btn quiet" id="b-clear">Удалить всё</button>
+        <button class="btn quiet" id="b-add" data-t="addGames">Добавить партии</button>
+        <button class="btn quiet" id="b-clear" data-t="deleteAll">Удалить всё</button>
       </div>
     </div>
     <div id="b-import">
-      <p class="label">Твои партии</p>
+      <p class="label" data-t="yourGames">Твои партии</p>
       <form class="row" id="b-form" style="margin-top:10px">
-        <select class="field" id="site" aria-label="Площадка" style="width:auto"><option value="chesscom" selected>Chess.com</option><option value="lichess">Lichess</option></select>
-        <input class="field" id="nick" aria-label="Ник" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="твой ник" style="flex:1 1 130px">
-        <select class="field" id="limit" aria-label="Сколько партий разобрать" style="width:auto"><option value="5" selected>5 партий</option><option value="10">10 партий</option><option value="20">20 партий</option></select>
-        <button class="btn primary" id="b-mine" type="submit">Разобрать</button>
+        <select class="field" id="site" aria-label="Площадка" data-t-aria="siteLabel" style="width:auto"><option value="chesscom" selected>Chess.com</option><option value="lichess">Lichess</option></select>
+        <input class="field" id="nick" aria-label="Ник" data-t-aria="nickLabel" data-t-ph="nickPh" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="твой ник" style="flex:1 1 130px">
+        <select class="field" id="limit" aria-label="Сколько партий разобрать" data-t-aria="limitLabel" style="width:auto"><option value="5" selected>5 партий</option><option value="10">10 партий</option><option value="20">20 партий</option></select>
+        <button class="btn primary" id="b-mine" type="submit" data-t="analyze">Разобрать</button>
       </form>
       <p class="err" id="b-err" hidden></p>
-      <details class="paste" style="margin-top:14px"><summary>Файл PGN</summary>
-        <label class="drop" id="drop" for="file" style="margin-top:10px"><input type="file" id="file" accept=".pgn,.txt,text/plain"><b>Выбери файл</b> или перетащи сюда</label>
-        <textarea id="pgn-text" spellcheck="false" aria-label="PGN текстом" placeholder="Или вставь PGN"></textarea>
-        <button class="btn quiet" id="pgn-go" style="margin-top:6px">Разобрать</button>
+      <details class="paste" style="margin-top:14px"><summary data-t="pgnFile">Файл PGN</summary>
+        <label class="drop" id="drop" for="file" style="margin-top:10px"><input type="file" id="file" accept=".pgn,.txt,text/plain"><b data-t="pickFile">Выбери файл</b> <span data-t="orDrop">или перетащи сюда</span></label>
+        <textarea id="pgn-text" spellcheck="false" aria-label="PGN текстом" data-t-aria="pgnText" data-t-ph="pgnPh" placeholder="Или вставь PGN"></textarea>
+        <button class="btn quiet" id="pgn-go" style="margin-top:6px" data-t="analyze">Разобрать</button>
       </details>
-      <div class="actions" style="margin-top:12px"><button class="btn quiet" id="b-sample">Пример партии</button></div>
+      <div class="actions" style="margin-top:12px"><button class="btn quiet" id="b-sample" data-t="sampleGame">Пример партии</button></div>
     </div>
   </section>
 </main>
 
 <footer class="foot">
-  <p>Прогресс хранится в этом браузере. Задачи: Lichess. Движок: <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish</a>. Доска: <a href="https://github.com/lichess-org/chessground" target="_blank" rel="noopener">chessground</a>. <a href="https://github.com/kolac300/chess-trainer" target="_blank" rel="noopener">Исходный код</a> (GPL-3).</p>
+  <p><span data-t="footProgress">Прогресс хранится в этом браузере.</span> <span data-t="footPuzzles">Задачи</span>: Lichess. <span data-t="footEngine">Движок</span>: <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish</a>. <span data-t="footBoard">Доска</span>: <a href="https://github.com/lichess-org/chessground" target="_blank" rel="noopener">chessground</a>. <a href="https://github.com/kolac300/chess-trainer" target="_blank" rel="noopener" data-t="footSource">Исходный код</a> (GPL-3).</p>
 </footer>
 
 <script type="module" src="app.js"></script>

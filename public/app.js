@@ -1,5 +1,6 @@
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js';
 import { Chessground } from 'https://cdn.jsdelivr.net/npm/chessground@9.2.1/dist/chessground.min.js';
+import { STR, THEME_TEXT } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const now = () => Date.now();
@@ -8,7 +9,17 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
-const plural = (n, f) => { const a = Math.abs(n) % 100, b = a % 10; return f[a > 10 && a < 20 ? 2 : b === 1 ? 0 : b > 1 && b < 5 ? 1 : 2]; };
+
+/* ---------- language ---------- */
+let lang = store.get('ct1.lang', '');
+if (!STR[lang]) lang = (navigator.languages || [navigator.language || '']).some((l) => /^ru/i.test(l)) ? 'ru' : 'en';
+const t = (key, vars) => { let s = STR[lang][key] ?? key; if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll('{' + k + '}', v); return s; };
+// Feedback is kept as a function and worded only when it is shown, so it follows a language switch.
+const later = (key, vars) => () => t(key, vars);
+const say = (x) => (typeof x === 'function' ? x() : x);
+const themeName = (k) => THEME_TEXT[lang][k][0], themeBlurb = (k) => THEME_TEXT[lang][k][1];
+const THEME_KEYS = Object.keys(THEME_TEXT.ru);
+
 const mvTag = (san) => { const s = document.createElement('span'); s.className = 'mv'; s.textContent = san; return s; };
 const setText = (el, ...parts) => { el.replaceChildren(...parts.map((p) => (typeof p === 'string' ? document.createTextNode(p) : p))); };
 
@@ -36,8 +47,8 @@ function show(ch, { orientation, last, movable, shapes = [] }) {
     drawable: { autoShapes: shapes },
   });
   if (orientation !== shownOrientation) { shownOrientation = orientation; drawCoords(orientation); }
-  const t = $('#turn'); const i = document.createElement('i'); if (ch.turn() === 'b') i.className = 'black';
-  setText(t, i, ch.isCheckmate() ? 'Мат' : ch.turn() === 'w' ? 'Ход белых' : 'Ход чёрных');
+  const i = document.createElement('i'); if (ch.turn() === 'b') i.className = 'black';
+  setText($('#turn'), i, t(ch.isCheckmate() ? 'mate' : ch.turn() === 'w' ? 'whiteToMove' : 'blackToMove'));
 }
 function drawCoords(o) {
   const box = $('#coords'); box.replaceChildren();
@@ -58,35 +69,8 @@ function reschedule(rec, ok) {
 }
 
 /* ---------- tactics ---------- */
-const THEMES = {
-  all: ['Все темы', ''],
-  mateIn1: ['Мат в 1 ход', 'Проверяй каждый шах: один из них может оказаться матом.'],
-  mateIn2: ['Мат в 2 хода', 'Первый ход почти всегда шах или жертва, после которой у короля не остаётся полей.'],
-  mateIn3: ['Мат в 3 хода', 'Каждый ход форсированный: шах, жертва или угроза, от которой нет защиты.'],
-  backRankMate: ['Мат по последней горизонтали', 'Король заперт своими пешками, и ладья или ферзь ставят мат на последней горизонтали.'],
-  smotheredMate: ['Спёртый мат', 'Король зажат своими же фигурами, и мат ставит конь.'],
-  hangingPiece: ['Незащищённая фигура', 'Фигуру никто не защищает, и её можно просто забрать.'],
-  fork: ['Вилка', 'Одна фигура нападает сразу на две цели, и обе спасти нельзя.'],
-  pin: ['Связка', 'Связанная фигура не может уйти, потому что за ней стоит более ценная.'],
-  skewer: ['Линейный удар', 'Ценная фигура вынуждена уйти с линии, и ты забираешь ту, что стояла за ней.'],
-  discoveredAttack: ['Вскрытое нападение', 'Фигура уходит с линии и открывает удар той, что стояла за ней.'],
-  doubleCheck: ['Двойной шах', 'Шах сразу от двух фигур: закрыться или взять нельзя, королю приходится уходить.'],
-  deflection: ['Отвлечение', 'Фигуру соперника заставляют бросить поле или линию, которые она защищала.'],
-  attraction: ['Завлечение', 'Фигуру соперника заманивают на поле, где её ждёт удар.'],
-  capturingDefender: ['Уничтожение защитника', 'Сначала убирается фигура, которая защищает нужное тебе поле.'],
-  trappedPiece: ['Ловля фигуры', 'У фигуры нет безопасных отступлений, остаётся на неё напасть.'],
-  sacrifice: ['Жертва', 'Материал отдаётся сейчас, чтобы через пару ходов получить больше.'],
-  promotion: ['Превращение пешки', 'Пешка проходит в ферзи, и соперник не успевает её остановить.'],
-  intermezzo: ['Промежуточный ход', 'Вместо очевидного ответа сначала делается ход с угрозой, на которую приходится отвечать.'],
-  quietMove: ['Тихий ход', 'Ход без шаха и взятия, который создаёт неотразимую угрозу.'],
-  defensiveMove: ['Точная защита', 'Единственный ход, который отражает все угрозы.'],
-  zugzwang: ['Цугцванг', 'У соперника нет полезных ходов: любой ход ухудшает его позицию.'],
-  interference: ['Перекрытие', 'Фигура встаёт между двумя фигурами соперника и разрывает их связь.'],
-  clearance: ['Освобождение поля', 'Фигура уходит, обычно с темпом, чтобы освободить поле или линию для другой.'],
-  xRayAttack: ['Рентген', 'Фигура бьёт или защищает сквозь другую, стоящую на той же линии.'],
-};
 const T = Object.assign({ rating: 800, n: 0, streak: 0, day: '', today: 0, theme: 'all', sinceReview: 0, seen: {} }, store.get('ct1.tactics', {}));
-if (!THEMES[T.theme]) T.theme = 'all';
+if (!THEME_KEYS.includes(T.theme)) T.theme = 'all';
 const saveT = () => store.set('ct1.tactics', T);
 // Puzzles live in data/puzzles/: one file per 100 rating points, and index.json that says how many puzzles
 // of each theme a band has. Only the bands near the player's rating are downloaded.
@@ -108,8 +92,6 @@ function renderStats(delta) {
   $('#s-due').textContent = Object.values(T.seen).filter((r) => r.p && r.due && r.due <= now()).length;
 }
 const themeEl = $('#theme'), levelEl = $('#level');
-for (const [key, [name]] of Object.entries(THEMES)) themeEl.add(new Option(name, key));
-themeEl.value = T.theme;
 themeEl.onchange = () => { T.theme = themeEl.value; saveT(); nextPuzzle(); };
 for (let r = 600; r <= 2800; r += 200) levelEl.add(new Option(r, r));
 levelEl.onchange = () => { // jump straight to another level instead of climbing there puzzle by puzzle
@@ -156,7 +138,7 @@ function pickPuzzle() {
 let picking = 0;
 async function nextPuzzle() {
   const turn = ++picking;
-  try { await ensurePool(); } catch { if (!PUZ.size) { $('#t-fb').textContent = 'Не удалось загрузить задачи. Обнови страницу.'; return; } }
+  try { await ensurePool(); } catch { if (!PUZ.size) { $('#t-fb').textContent = t('puzzlesFailed'); return; } }
   if (turn !== picking) return; // a newer request is already on its way
   const pick = pickPuzzle();
   if (!pick.p) return;
@@ -194,8 +176,7 @@ function recordPuzzle(st, ok) {
 }
 function finishPuzzle(st) {
   st.done = true; st.canMove = false;
-  const blurb = THEMES[st.p.t][1];
-  st.fb = st.failed ? ['', 'Задача вернётся на повторение. ' + blurb] : ['ok', 'Верно. ' + blurb];
+  st.fb = st.failed ? ['', () => t('comesBack') + ' ' + themeBlurb(st.p.t)] : ['ok', () => t('correct') + ' ' + themeBlurb(st.p.t)];
 }
 function tacticsMove(from, to) {
   const st = cur; if (!st || !st.canMove) return;
@@ -206,7 +187,7 @@ function tacticsMove(from, to) {
   const uci = mv.from + mv.to + (mv.promotion || '');
   if (uci !== exp && !st.ch.isCheckmate()) {
     st.ch.undo(); recordPuzzle(st, false);
-    st.fb = ['bad', 'Не то. Попробуй ещё раз.']; flash('bad');
+    st.fb = ['bad', later('wrong')]; flash('bad');
     return renderTactics();
   }
   st.last = uci; st.step++; st.shapes = [];
@@ -214,7 +195,7 @@ function tacticsMove(from, to) {
     recordPuzzle(st, true); finishPuzzle(st); flash('ok');
     return renderTactics();
   }
-  st.canMove = false; st.fb = ['ok', 'Так. Продолжай.'];
+  st.canMove = false; st.fb = ['ok', later('goOn')];
   renderTactics();
   setTimeout(() => { if (cur === st && !st.solving) playLine(st); }, 450);
 }
@@ -222,7 +203,7 @@ function tacticsHint() {
   const st = cur; if (!st || !st.canMove) return;
   recordPuzzle(st, false);
   st.shapes = [{ orig: st.p.moves[st.step].slice(0, 2), brush: 'yellow' }];
-  st.fb = ['', 'Ходить нужно этой фигурой.'];
+  st.fb = ['', later('hintPiece')];
   renderTactics();
 }
 function tacticsSolve() {
@@ -230,7 +211,7 @@ function tacticsSolve() {
   recordPuzzle(st, false); st.canMove = false; st.solving = true;
   const stepOn = () => {
     if (cur !== st) return;
-    if (st.step >= st.p.moves.length) { finishPuzzle(st); st.fb = ['', 'Решение показано. ' + THEMES[st.p.t][1]]; return renderTactics(); }
+    if (st.step >= st.p.moves.length) { finishPuzzle(st); st.fb = ['', () => t('solutionShown') + ' ' + themeBlurb(st.p.t)]; return renderTactics(); }
     const u = st.p.moves[st.step];
     tryMove(st.ch, u.slice(0, 2), u.slice(2, 4), u[4]);
     st.last = u; st.step++; st.shapes = [];
@@ -244,13 +225,13 @@ function renderTactics() {
   onUserMove = tacticsMove;
   show(st.ch, { orientation: st.me, last: st.last, movable: st.canMove, shapes: st.shapes });
   const eb = $('#t-eyebrow');
-  const parts = [(T.theme !== 'all' || st.done) ? THEMES[st.p.t][0] : 'Задача'];
+  const parts = [(T.theme !== 'all' || st.done) ? themeName(st.p.t) : t('puzzle')];
   const r = document.createElement('span'); r.className = 'tag'; r.textContent = st.p.r; parts.push(r);
-  if (st.review) { const t = document.createElement('span'); t.className = 'tag review'; t.textContent = 'повторение'; parts.push(t); }
+  if (st.review) { const g = document.createElement('span'); g.className = 'tag review'; g.textContent = t('reviewTag'); parts.push(g); }
   setText(eb, ...parts);
-  $('#t-prompt').textContent = st.done ? (st.failed ? 'Запомни идею' : 'Решено') : 'Найди лучший ход';
-  $('#t-detail').textContent = st.done ? '' : 'Ты играешь ' + (st.me === 'white' ? 'белыми' : 'чёрными') + '.';
-  const fb = $('#t-fb'); fb.className = 'fb ' + st.fb[0]; fb.textContent = st.fb[1];
+  $('#t-prompt').textContent = t(st.done ? (st.failed ? 'rememberIdea' : 'solved') : 'findBest');
+  $('#t-detail').textContent = st.done ? '' : t(st.me === 'white' ? 'youPlayWhite' : 'youPlayBlack');
+  const fb = $('#t-fb'); fb.className = 'fb ' + st.fb[0]; fb.textContent = say(st.fb[1]);
   $('#t-next').hidden = !st.done;
   $('#t-hint').hidden = st.done; $('#t-solve').hidden = st.done;
   $('#t-hint').disabled = !st.canMove; $('#t-solve').disabled = !st.step;
@@ -301,13 +282,12 @@ class Engine {
   }
 }
 const engine = new Engine();
-engine.ready.then(
-  () => { $('#engine-status').textContent = engine.name || 'Stockfish'; },
-  () => { $('#engine-status').textContent = 'Движок не загрузился. Разбор партий недоступен, задачи работают.'; },
-);
+let engineState = 'loading';
+const renderEngine = () => { $('#engine-status').textContent = engineState === 'ready' ? engine.name || 'Stockfish' : t(engineState === 'failed' ? 'engineFailed' : 'engineLoading'); };
+engine.ready.then(() => { engineState = 'ready'; renderEngine(); }, () => { engineState = 'failed'; renderEngine(); });
 const wc = (e) => (e.mate != null ? Math.sign(e.cp) : 2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, e.cp)))) - 1);
 const fmtEval = (e) => { // e is from the player's point of view
-  if (e.mate != null) return e.cp > 0 ? 'мат в ' + Math.max(1, Math.abs(e.mate)) : 'тебе мат в ' + Math.max(1, Math.abs(e.mate));
+  if (e.mate != null) return t(e.cp > 0 ? 'mateIn' : 'matedIn', { n: Math.max(1, Math.abs(e.mate)) });
   const v = e.cp / 100; return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
 };
 const pov = (e, s) => ({ cp: e.cp * s, mate: e.mate == null ? null : e.mate * s });
@@ -339,17 +319,17 @@ const sanOf = (fen, uci) => { try { return new Chess(fen).move({ from: uci.slice
 async function analyze(text, { nick, limit, sample }) {
   const err = $('#b-err'); err.hidden = true;
   let games = splitPgn(text).map((pgn) => ({ pgn, h: headersOf(pgn) })).filter((g) => (!g.h.Variant || /standard/i.test(g.h.Variant)) && !g.h.FEN);
-  if (!games.length) { err.textContent = 'В этом тексте нет партий в формате PGN.'; err.hidden = false; return; }
+  if (!games.length) { err.textContent = t('noPgn'); err.hidden = false; return; }
   let me = nick.trim().toLowerCase();
   if (me) {
     games = games.filter((g) => (g.h.White || '').toLowerCase() === me || (g.h.Black || '').toLowerCase() === me);
-    if (!games.length) { err.textContent = 'В файле нет партий игрока ' + nick.trim() + '. Проверь ник.'; err.hidden = false; return; }
+    if (!games.length) { err.textContent = t('noPlayerGames', { nick: nick.trim() }); err.hidden = false; return; }
   } else {
     const cnt = {}; for (const g of games) for (const n of [g.h.White, g.h.Black]) if (n) cnt[n.toLowerCase()] = (cnt[n.toLowerCase()] || 0) + 1;
     me = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0] || (games[0].h.White || '').toLowerCase();
   }
   games = games.filter((g) => !B.games.includes(gid(g))).slice(-limit);
-  if (!games.length) { err.textContent = 'Эти партии уже разобраны.'; err.hidden = false; return; }
+  if (!games.length) { err.textContent = t('alreadyDone'); err.hidden = false; return; }
   if (!sample && B.items.some((i) => i.sample)) { B.items = B.items.filter((i) => !i.sample); B.games = B.games.filter((g) => !g.startsWith('Primer|')); curB = null; }
   if (job) job.cancelled = true;
   const j = job = { total: games.length, i: 0, ply: 0, plies: 0, found: 0, cancelled: false, done: false, failed: false };
@@ -399,10 +379,8 @@ async function analyze(text, { nick, limit, sample }) {
 }
 function renderProgress() {
   const j = job; if (!j || mode !== 'blunders') return;
-  $('#b-progress-title').textContent = j.failed ? 'Движок не загрузился' : j.done ? 'Разбор закончен' : 'Разбираю партии';
-  $('#b-progress-text').textContent = j.failed ? 'Обнови страницу и попробуй ещё раз.'
-    : j.done ? `Партий: ${j.total}. Найдено зевков и ошибок: ${j.found}.`
-    : `Партия ${j.i} из ${j.total}. Найдено: ${j.found}.`;
+  $('#b-progress-title').textContent = t(j.failed ? 'engineDown' : j.done ? 'reviewDone' : 'reviewing');
+  $('#b-progress-text').textContent = j.failed ? t('reloadRetry') : t(j.done ? 'progressDone' : 'progressRun', { i: j.i, total: j.total, found: j.found });
   $('#b-bar').style.width = (j.done ? 100 : ((j.i - 1) + (j.plies ? j.ply / j.plies : 0)) / j.total * 100) + '%';
   $('#b-cancel').hidden = j.done;
 }
@@ -424,15 +402,15 @@ async function blunderMove(from, to) {
   const uci = mv.from + mv.to + (mv.promotion || '');
   const good = (text) => { recordBlunder(st, true); st.done = true; st.canMove = false; st.last = uci; st.fb = ['ok', text]; flash('ok'); renderBlunders(); };
   const bad = (text) => { st.ch.undo(); recordBlunder(st, false); st.fb = ['bad', text]; flash('bad'); renderBlunders(); };
-  if (uci === it.best) return good('Верно, это лучший ход.');
-  if (uci === it.played) return bad('Это ход из партии. Найди другой.');
-  st.busy = true; st.canMove = false; st.last = uci; st.fb = ['', 'Проверяю ход…']; renderBlunders();
+  if (uci === it.best) return good(later('bestMoveYes'));
+  if (uci === it.played) return bad(later('gameMove'));
+  st.busy = true; st.canMove = false; st.last = uci; st.fb = ['', later('checking')]; renderBlunders();
   let e; try { e = pov(await engine.eval(st.ch.fen(), DEEP), it.me === 'white' ? 1 : -1); } catch { e = null; }
   if (curB !== st) return;
   st.busy = false; st.canMove = true; st.last = undefined;
-  if (!e) return bad('Движок недоступен, сверяю только с лучшим ходом. Попробуй другой ход.');
-  if (wc(it.evB) - wc(e) <= 0.12 || it.evB.cp - e.cp <= 80) return good(`Хороший ход (${fmtEval(e)}). Движок выбрал бы ${it.bestSan}.`);
-  bad(`${mv.san} тоже слабо: ${fmtEval(e)}. Ищи дальше.`);
+  if (!e) return bad(later('engineUnavailable'));
+  if (wc(it.evB) - wc(e) <= 0.12 || it.evB.cp - e.cp <= 80) return good(() => t('goodMove', { ev: fmtEval(e), best: it.bestSan }));
+  bad(() => t('alsoWeak', { san: mv.san, ev: fmtEval(e) }));
 }
 function renderBlunders() {
   onUserMove = blunderMove;
@@ -445,13 +423,13 @@ function renderBlunders() {
   if (job) renderProgress();
   if (has) {
     const due = dueItems().length, learned = B.items.filter((i) => !i.due).length;
-    $('#b-summary-text').textContent = `Позиций: ${B.items.length}. Повторить: ${due}. Выучено: ${learned}.`;
+    $('#b-summary-text').textContent = t('summary', { n: B.items.length, due, learned });
   }
   if (!st) {
     show(new Chess(), { orientation: 'white', movable: false });
     if (has && !running) {
       const next = B.items.filter((i) => i.due).sort((a, b) => a.due - b.due)[0];
-      $('#b-idle-text').textContent = next ? 'Следующая позиция вернётся ' + new Date(next.due).toLocaleString('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '.' : 'Все позиции выучены. Добавь новые партии.';
+      $('#b-idle-text').textContent = next ? t('nextBack', { when: new Date(next.due).toLocaleString(lang === 'ru' ? 'ru' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }) : t('allLearned');
       $('#b-again').hidden = !next;
     }
     return;
@@ -462,22 +440,22 @@ function renderBlunders() {
     show(after, { orientation: it.me, last: it.played, movable: false, shapes: it.refute ? [{ orig: it.refute.slice(0, 2), dest: it.refute.slice(2, 4), brush: 'red' }] : [] });
   } else show(st.ch, { orientation: it.me, last: st.last || (st.done ? undefined : it.prev), movable: st.canMove, shapes: st.shapes });
   const tag = (text) => { const t = document.createElement('span'); t.className = 'tag'; t.textContent = text; return t; };
-  const eb = [it.opp ? 'Против ' + it.opp : 'Партия', tag('ход ' + it.moveNo), tag(it.kind === 'mistake' ? 'ошибка' : 'зевок')];
-  if (it.sample) { const t = document.createElement('span'); t.className = 'tag review'; t.textContent = 'пример'; eb.push(t); }
+  const eb = [it.opp ? t('against', { opp: it.opp }) : t('game'), tag(t('moveNo', { n: it.moveNo })), tag(t(it.kind === 'mistake' ? 'mistake' : 'blunder'))];
+  if (it.sample) { const g = tag(t('sample')); g.className = 'tag review'; eb.push(g); }
   setText($('#b-eyebrow'), ...eb);
-  $('#b-prompt').textContent = st.done ? (st.failed ? 'Запомни ход' : 'Исправлено') : 'Найди ход лучше';
-  const how = it.evA.mate != null && it.evA.cp < 0 ? `После него тебе ставят мат в ${Math.max(1, Math.abs(it.evA.mate))}.`
-    : it.evB.mate != null && it.evB.cp > 0 ? `А был мат в ${Math.max(1, Math.abs(it.evB.mate))}.`
-    : `Оценка упала с ${fmtEval(it.evB)} до ${fmtEval(it.evA)}.`;
-  if (st.why) setText($('#b-detail'), 'После ', mvTag(it.san), it.refuteSan ? ' соперник отвечает ' : ' позиция проиграна.', ...(it.refuteSan ? [mvTag(it.refuteSan), '.'] : []));
-  else setText($('#b-detail'), 'В партии ты сыграл ', mvTag(it.san), '. ', how);
-  const fb = $('#b-fb'); fb.className = 'fb ' + st.fb[0]; fb.textContent = st.fb[1];
+  $('#b-prompt').textContent = t(st.done ? (st.failed ? 'rememberMove' : 'fixed') : 'findBetter');
+  const how = it.evA.mate != null && it.evA.cp < 0 ? t('howMated', { n: Math.max(1, Math.abs(it.evA.mate)) })
+    : it.evB.mate != null && it.evB.cp > 0 ? t('howMissedMate', { n: Math.max(1, Math.abs(it.evB.mate)) })
+    : t('howDrop', { b: fmtEval(it.evB), a: fmtEval(it.evA) });
+  if (st.why) setText($('#b-detail'), t('after'), mvTag(it.san), t(it.refuteSan ? 'oppReplies' : 'posLost'), ...(it.refuteSan ? [mvTag(it.refuteSan), '.'] : []));
+  else setText($('#b-detail'), t('youPlayed'), mvTag(it.san), '. ', how);
+  const fb = $('#b-fb'); fb.className = 'fb ' + st.fb[0]; fb.textContent = say(st.fb[1]);
   $('#b-next').hidden = !st.done;
   $('#b-best').hidden = st.done;
-  $('#b-why').textContent = st.why ? 'Вернуться к позиции' : 'Чем плох мой ход';
+  $('#b-why').textContent = t(st.why ? 'backToPos' : 'whyBad');
   $('#b-best').disabled = st.busy;
   const link = $('#b-link'); link.hidden = !it.link;
-  if (it.link) { link.href = it.link; link.textContent = 'Партия на ' + (it.link.startsWith('https://lichess.org/') ? 'Lichess' : 'Chess.com'); }
+  if (it.link) { link.href = it.link; link.textContent = t('gameOn', { site: it.link.startsWith('https://lichess.org/') ? 'Lichess' : 'Chess.com' }); }
 }
 $('#b-next').onclick = () => nextBlunder();
 $('#b-again').onclick = () => nextBlunder(true);
@@ -486,15 +464,15 @@ $('#b-best').onclick = () => {
   const st = curB; if (!st || st.busy) return;
   recordBlunder(st, false); st.done = true; st.canMove = false; st.why = false;
   st.shapes = [{ orig: st.it.best.slice(0, 2), dest: st.it.best.slice(2, 4), brush: 'green' }];
-  st.fb = ['', 'Лучше было ' + st.it.bestSan + '. Позиция вернётся на повторение.'];
+  st.fb = ['', () => t('betterWas', { san: st.it.bestSan })];
   renderBlunders();
 };
 $('#b-cancel').onclick = () => { if (job) { job.cancelled = true; job.done = true; renderBlunders(); } };
 $('#b-add').onclick = () => { importOpen = !importOpen; renderBlunders(); };
 let clearArmed = 0;
 $('#b-clear').onclick = (e) => {
-  if (now() - clearArmed > 4000) { clearArmed = now(); e.target.textContent = 'Нажми ещё раз, чтобы удалить'; setTimeout(() => { e.target.textContent = 'Удалить всё'; }, 4000); return; }
-  clearArmed = 0; e.target.textContent = 'Удалить всё';
+  if (now() - clearArmed > 4000) { clearArmed = now(); e.target.textContent = t('clickAgain'); setTimeout(() => { e.target.textContent = t('deleteAll'); }, 4000); return; }
+  clearArmed = 0; e.target.textContent = t('deleteAll');
   if (job) job.cancelled = true; job = null; B.items = []; B.games = []; curB = null; saveB(); updateCount(); renderBlunders();
 };
 
@@ -533,8 +511,8 @@ async function fetchLichess(nick, limit) {
   return { total: games.length, text: fresh.map((g) => g.pgn).join('\n\n') };
 }
 const SITES = {
-  chesscom: { name: 'Chess.com', nick: /^[A-Za-z0-9_-]{3,25}$/, size: 'от 3 до 25 знаков', load: fetchChessCom },
-  lichess: { name: 'Lichess', nick: /^[A-Za-z0-9_-]{2,30}$/, size: 'от 2 до 30 знаков', load: fetchLichess },
+  chesscom: { name: 'Chess.com', nick: /^[A-Za-z0-9_-]{3,25}$/, min: 3, max: 25, load: fetchChessCom },
+  lichess: { name: 'Lichess', nick: /^[A-Za-z0-9_-]{2,30}$/, min: 2, max: 30, load: fetchLichess },
 };
 if (!SITES[B.site]) B.site = 'chesscom';
 siteEl.value = B.site;
@@ -544,19 +522,17 @@ async function importByNick() {
   if (loading) return;
   const site = SITES[siteEl.value] || SITES.chesscom, nick = nickEl.value.trim(), limit = +$('#limit').value, btn = $('#b-mine');
   $('#b-err').hidden = true;
-  if (!site.nick.test(nick)) return showErr(nick ? `Ник на ${site.name}: ${site.size}, латинские буквы, цифры, дефис и подчёркивание.` : `Введи свой ник на ${site.name}.`);
-  loading = true; btn.disabled = true; btn.textContent = 'Загружаю…';
+  if (!site.nick.test(nick)) return showErr(nick ? t('nickBad', { site: site.name, min: site.min, max: site.max }) : t('nickEmpty', { site: site.name }));
+  loading = true; btn.disabled = true; btn.textContent = t('loadingBtn');
   try {
     const { total, text } = await site.load(nick, limit);
-    if (!total) showErr(`У игрока ${nick} пока нет партий на ${site.name}.`);
-    else if (!text) showErr('Все последние партии уже разобраны. Сыграй ещё и возвращайся.');
+    if (!total) showErr(t('noGames', { nick, site: site.name }));
+    else if (!text) showErr(t('allAnalyzed'));
     else analyze(text, { nick, limit, sample: false });
   } catch (e) {
-    showErr(e.status === 404 ? `Игрок ${nick} не найден на ${site.name}. Проверь ник и площадку.`
-      : e.status === 429 ? `${site.name} просит подождать. Попробуй через минуту.`
-      : `Не удалось загрузить партии с ${site.name}. Проверь интернет и попробуй ещё раз.`);
+    showErr(t(e.status === 404 ? 'notFound' : e.status === 429 ? 'rateLimit' : 'loadFail', { nick, site: site.name }));
   }
-  loading = false; btn.disabled = false; btn.textContent = 'Разобрать';
+  loading = false; btn.disabled = false; btn.textContent = t('analyze');
 }
 $('#b-form').onsubmit = (e) => { e.preventDefault(); importByNick(); };
 
@@ -586,9 +562,32 @@ addEventListener('keydown', (e) => {
   const b = mode === 'tactics' ? $('#t-next') : $('#b-next'); if (!b.hidden) b.click();
 });
 
-window.ct = { cg, state: () => ({ cur, curB, job, T, B, engine }) }; // for poking around in the console
-renderStats(0); updateCount();
+/* ---------- language switch ---------- */
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = t('title');
+  $('meta[name="description"]').content = t('desc');
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-t-aria]')) el.setAttribute('aria-label', t(el.dataset.tAria));
+  for (const el of document.querySelectorAll('[data-t-ph]')) el.placeholder = t(el.dataset.tPh);
+  for (const o of $('#limit').options) o.textContent = t('nGames', { n: o.value });
+  themeEl.replaceChildren(...THEME_KEYS.map((k) => new Option(themeName(k), k)));
+  themeEl.value = T.theme;
+  for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+  renderEngine();
+}
+for (const b of document.querySelectorAll('.lang button')) {
+  b.onclick = () => {
+    if (b.dataset.lang === lang) return;
+    lang = b.dataset.lang; store.set('ct1.lang', lang);
+    applyLang(); $('#b-err').hidden = true;
+    if (mode === 'blunders') renderBlunders(); else if (cur) renderTactics(); else show(new Chess(), { orientation: 'white', movable: false });
+  };
+}
+
+window.ct = { cg, state: () => ({ cur, curB, job, T, B, engine, lang }) }; // for poking around in the console
+applyLang(); renderStats(0); updateCount();
 show(new Chess(), { orientation: 'white', movable: false });
 try { const r = await fetch('data/puzzles/index.json'); if (!r.ok) throw new Error('HTTP ' + r.status); INDEX = await r.json(); }
-catch { $('#t-fb').textContent = 'Не удалось загрузить задачи. Обнови страницу.'; }
+catch { $('#t-fb').textContent = t('puzzlesFailed'); }
 route();

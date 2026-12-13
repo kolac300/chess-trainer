@@ -1,11 +1,12 @@
 # Chess trainer
 
-A chess trainer for beginners that runs entirely in the browser. The interface is in Russian.
+A chess trainer that runs entirely in the browser. The interface is in Russian and English; the switch is
+in the page header.
 
 | Tab | What happens |
 | --- | --- |
-| Тактика (Tactics) | About 25,000 puzzles from the Lichess database, from 400 to 2800 and above, picked close to your trainer rating. 24 themes: mates, forks, pins, deflection, zugzwang and so on. You can jump to any rating instead of climbing there. |
-| Мои ошибки (My mistakes) | Pick Chess.com or Lichess and type your username. The page downloads your latest games, runs them through Stockfish, finds your blunders and mistakes and turns each one into a task: find a better move. |
+| Tactics | About 25,000 puzzles from the Lichess database, from 400 to 2800 and above, picked close to your trainer rating. 24 themes: mates, forks, pins, deflection, zugzwang and so on. You can jump to any rating instead of climbing there. |
+| My mistakes | Pick Chess.com or Lichess and type your username. The page downloads your latest games, runs them through Stockfish, finds your blunders and mistakes and turns each one into a task: find a better move. |
 
 Puzzles and positions you get wrong come back for review after 10 minutes, then 1, 3, 7 and 16 days.
 Progress is kept in the browser (`localStorage`); there is no server side and no account.
@@ -30,6 +31,7 @@ start the engine worker or load the data files from a `file://` page.
 - [public/index.html](public/index.html), [public/styles.css](public/styles.css): the page.
 - [public/app.js](public/app.js): everything else. The board, the puzzle flow, the rating, spaced
   repetition, loading games from Chess.com and Lichess and the search for blunders and mistakes.
+- [public/i18n.js](public/i18n.js): every text of the interface in both languages.
 - [public/data/puzzles/](public/data/puzzles/): the puzzle set, one file per 100 rating points, up to 1,000
   puzzles each. Each entry has a position, the solution line, a rating and a theme. `index.json` says how
   many puzzles of each theme a file has; the page downloads only the files near the player's rating.
